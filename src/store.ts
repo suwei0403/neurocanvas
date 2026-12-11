@@ -1,0 +1,152 @@
+// 資料模型與本機儲存（全部存在這台裝置的瀏覽器，不上傳）
+import { useSyncExternalStore } from 'react'
+
+export type Brush = 'crayon' | 'watercolor' | 'marker'
+export type Modality = 'draw' | 'collage' | 'photo' | 'text' | 'voice'
+
+export type El =
+  | { id: string; kind: 'stroke'; brush: Brush; color: string; width: number; pts: number[] }
+  | { id: string; kind: 'sticker'; emoji: string; x: number; y: number; size: number }
+  | { id: string; kind: 'text'; text: string; x: number; y: number; color: string; size: number }
+  | { id: string; kind: 'image'; src: string; x: number; y: number; w: number; h: number }
+
+export interface Rect { x: number; y: number; w: number; h: number }
+
+/** 畫意：AI 只提問，本人確認後才算數 */
+export interface Meaning {
+  id: string
+  region: Rect
+  question: string
+  answer: string
+  feelings: string[]
+  confirmed: boolean
+  at: number
+}
+
+export interface Entry {
+  id: string
+  createdAt: number
+  title: string
+  elements: El[]
+  thumb: string
+  hope?: El[]
+  hopeThumb?: string
+  hopeNeed?: string // 「現在 → 希望」轉化出的具體需求（本人確認）
+  meanings: Meaning[]
+  notes: { text: string; via: 'text' | 'voice'; at: number }[]
+  modalities: Record<Modality, number>
+  discomfort: number | null // 0-10 不適自評
+}
+
+export interface Retell {
+  id: string
+  by: string
+  text: string
+  reply: string
+  at: number
+  status: 'pending' | 'ok' | 'fix'
+  fix?: string
+}
+
+export interface Card {
+  id: string
+  entryId: string | null
+  createdAt: number
+  message: string
+  need: string
+  share: { drawing: boolean; meanings: boolean; need: boolean }
+  recipients: string[]
+  retells: Retell[]
+}
+
+export interface Situation {
+  id: string
+  at: number
+  kind: '焦慮' | '沉默' | '拒絕溝通' | '其他'
+  where: string
+  who: string
+  what: string
+}
+
+export interface Bsrs { id: string; at: number; items: number[]; total: number }
+
+export interface Contact { id: string; name: string; role: '家人' | '輔導老師' | '專業人員' | '朋友' }
+
+export interface Settings {
+  nickname: string
+  guide: 'less' | 'normal' | 'more'
+  speak: boolean
+  cloudAI: boolean // 允許把圈選的畫面與回答送到雲端 AI
+}
+
+export interface State {
+  entries: Entry[]
+  cards: Card[]
+  situations: Situation[]
+  bsrs: Bsrs[]
+  contacts: Contact[]
+  settings: Settings
+  demo: boolean
+}
+
+const KEY = 'mindcanvas.v1' // 保留舊名稱，改名後既有資料才不會消失
+
+const initial: State = {
+  entries: [],
+  cards: [],
+  situations: [],
+  bsrs: [],
+  contacts: [
+    { id: 'c-mom', name: '媽媽', role: '家人' },
+    { id: 'c-teacher', name: '輔導老師', role: '輔導老師' },
+  ],
+  settings: { nickname: '', guide: 'normal', speak: true, cloudAI: true },
+  demo: false,
+}
+
+function load(): State {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (raw) { const v = JSON.parse(raw); return { ...initial, ...v, settings: { ...initial.settings, ...v.settings } } }
+  } catch { /* 損壞就重來 */ }
+  return initial
+}
+
+let state: State = load()
+const listeners = new Set<() => void>()
+
+export function getState() { return state }
+
+export function setState(fn: (s: State) => State) {
+  state = fn(state)
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state))
+  } catch {
+    alert('裝置空間不足，這筆可能沒有存到。可以到「設定」刪除一些舊紀錄。')
+  }
+  listeners.forEach((l) => l())
+}
+
+export function useStore<T>(sel: (s: State) => T): T {
+  return useSyncExternalStore(
+    (l) => { listeners.add(l); return () => listeners.delete(l) },
+    () => sel(state),
+  )
+}
+
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
+
+export function emptyModalities(): Record<Modality, number> {
+  return { draw: 0, collage: 0, photo: 0, text: 0, voice: 0 }
+}
+
+export function resetAll() {
+  state = initial
+  localStorage.removeItem(KEY)
+  listeners.forEach((l) => l())
+}
+
+export const fmtDate = (t: number) => {
+  const d = new Date(t)
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
