@@ -5,12 +5,15 @@
 
 ## 怎麼開
 
-網頁版（不用安裝）：https://suwei0403.github.io/neurocanvas/ 。網頁版沒有伺服器，AI 夥伴固定用本機規則版；要用 Claude 版請在電腦上執行。
 
 Windows：雙擊 `開啟程式-Windows.bat`（第一次會自動安裝套件，需要網路與 Node.js）。
 瀏覽器會打開 http://localhost:5190/ 。建議用 Chrome 或 Edge（語音輸入需要）。
 
 發表時想直接看到圖表：到「⚙ 設定」→「📊 載入示範資料」。
+
+## 網頁版（GitHub Pages）
+- 網址：https://suwei0403.github.io/neurocanvas/ （任何裝置的瀏覽器都能開；AI 夥伴為本機規則版，要用 Claude 版請在電腦上執行）
+- 更新網頁：改完程式後雙擊 `更新網頁-Windows.bat`（會自動編譯並上傳）。
 
 ## 接上大型語言模型（Claude）
 

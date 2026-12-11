@@ -1,28 +1,27 @@
 @echo off
-chcp 65001 > nul
 cd /d "%~dp0"
-title ç¹ªç™‚ NeuroCanvas
+title Ã¸Àø NeuroCanvas
 echo.
-echo   ç¹ªç™‚ NeuroCanvasï½œç•«ï¼Œä¹Ÿæ˜¯è©±
+echo   Ã¸Àø NeuroCanvas¡Uµe¡A¤]¬O¸Ü
 echo   ============================
 echo.
 netstat -ano | findstr /r /c:":5190 .*LISTENING" > nul
 if not errorlevel 1 (
-  echo   ç¨‹å¼å·²ç¶“åœ¨åŸ·è¡Œä¸­ï¼Œç›´æŽ¥æ‰“é–‹ç€è¦½å™¨ã€‚
+  echo   µ{¦¡¤w¸g¦b°õ¦æ¤¤¡Aª½±µ¥´¶}ÂsÄý¾¹¡C
   start "" http://localhost:5190/
   exit /b 0
 )
 if not exist "node_modules\" (
-  echo   ç¬¬ä¸€æ¬¡åŸ·è¡Œï¼Œæ­£åœ¨å®‰è£éœ€è¦çš„å¥—ä»¶ï¼Œè«‹ç¨å€™...
+  echo   ²Ä¤@¦¸°õ¦æ¡A¥¿¦b¦w¸Ë»Ý­nªº®M¥ó¡A½Ðµy­Ô...
   call npm install
   if errorlevel 1 (
-    echo   å®‰è£å¤±æ•—ã€‚è«‹å…ˆå®‰è£ Node.jsï¼šhttps://nodejs.org/
+    echo   ¦w¸Ë¥¢±Ñ¡C½Ð¥ý¦w¸Ë Node.js¡Ghttps://nodejs.org/
     pause
     exit /b 1
   )
 )
-echo   æ­£åœ¨å•Ÿå‹•...ç€è¦½å™¨æœƒè‡ªå‹•æ‰“é–‹ã€‚
-echo   è¦é—œé–‰ç¨‹å¼ï¼Œç›´æŽ¥é—œæŽ‰é€™å€‹é»‘è‰²è¦–çª—ã€‚
+echo   ¥¿¦b±Ò°Ê...ÂsÄý¾¹·|¦Û°Ê¥´¶}¡C
+echo   ­nÃö³¬µ{¦¡¡Aª½±µÃö±¼³o­Ó¶Â¦âµøµ¡¡C
 echo.
 start "" /b cmd /c "ping -n 4 127.0.0.1 > nul & start "" http://localhost:5190/"
 call npx vite --port 5190 --strictPort
