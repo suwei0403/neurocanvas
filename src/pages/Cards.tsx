@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import { getState, setState, useStore, uid, fmtDate, type Card } from '../store'
 import { speak } from '../guide'
 import { MicButton, Modal } from '../ui'
+import { ShareButton } from '../ShareButton'
+import { cardLink } from '../share'
 
 export function PrintCard({ card }: { card: Card }) {
   const s = getState()
@@ -24,6 +26,7 @@ export default function Cards({ entryId }: { entryId: string | null }) {
   const contacts = useStore((s) => s.contacts)
   const entries = useStore((s) => s.entries)
   const speakOn = useStore((s) => s.settings.speak)
+  const nickname = useStore((s) => s.settings.nickname)
   const [draft, setDraft] = useState<Card | null>(null)
   const [printing, setPrinting] = useState<Card | null>(null)
   const [fixing, setFixing] = useState<{ cardId: string; retellId: string; text: string } | null>(null)
@@ -83,13 +86,23 @@ export default function Cards({ entryId }: { entryId: string | null }) {
                   <button className="btn sm ghost" onClick={() => speak(`${c.message}${c.share.need && c.need ? '我需要的是' + c.need : ''}`, true)}>🔊 幫我唸出來</button>
                   <button className="btn sm ghost" onClick={() => setPrinting(c)}>🖨 印成實體小卡</button>
                   <span className="grow" />
-                  <button className="link danger" onClick={() => confirm('收回並刪除這張卡嗎？') && setState((s) => ({ ...s, cards: s.cards.filter((x) => x.id !== c.id) }))}>收回</button>
+                  <button className="link danger" onClick={() => confirm('收回並刪除這張卡嗎？\n（已經用連結傳出去的卡，對方的手機還是打得開。）') && setState((s) => ({ ...s, cards: s.cards.filter((x) => x.id !== c.id) }))}>收回</button>
                 </div>
               </div>
             </div>
+            {c.recipients.some((id) => contacts.some((p) => p.id === id)) && (
+              <div className="share-row">
+                <p className="muted small">用連結傳到對方的手機（不用帳號）。每個人的連結只有給他的內容；你確認過他的回述後，可以再傳一次讓他看到。</p>
+                <div className="row wrap">
+                  {contacts.filter((p) => c.recipients.includes(p.id)).map((p) => (
+                    <ShareButton key={p.id} label={`🔗 傳給${p.name}`} title={`${nickname || '我'}的表達卡`} make={() => cardLink(c, p, nickname, e?.thumb)} />
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="retells">
               <h5>對方的回述</h5>
-              {!c.retells.length && <p className="muted small">還在等對方用自己的話說說看。（到「接收者」頁可以示範對方的操作）</p>}
+              {!c.retells.length && <p className="muted small">還在等對方用自己的話說說看。對方傳回來的回述連結，打開後就會出現在這裡。（同一台裝置也可以到「接收者」頁示範）</p>}
               {c.retells.map((r) => (
                 <div key={r.id} className={`retell ${r.status}`}>
                   <p><b>{r.by}</b> 理解的是：「{r.text}」</p>

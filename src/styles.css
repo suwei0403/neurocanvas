@@ -138,6 +138,12 @@ fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; }
 .ck { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
 .ck input { width: auto; }
 label { display: block; margin: 8px 0 4px; font-weight: 600; }
+.share-row { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.share-row p { margin: 0 0 6px; }
+.share-btn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.link-box { width: 100%; font-size: 12px; }
+.shared main { max-width: 720px; margin: 0 auto; }
+@media (max-width: 600px) { .shared .xc-main { grid-template-columns: 1fr; } .shared .xc-main img { width: 100%; } }
 .banner { background: #fdf3e3; border: 1px solid #f0d9b0; padding: 10px 14px; border-radius: var(--radius); margin-bottom: 14px; }
 .banner label { display: inline-flex; gap: 6px; align-items: center; margin: 0 0 0 12px; }
 .banner select { width: auto; }
