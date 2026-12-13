@@ -1,5 +1,6 @@
 // ① 多模態創作畫布 ＋ ② 畫意梳理與本人確認
 import { useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import Canvas, { type Tool } from '../Canvas'
 import { getState, setState, uid, emptyModalities, type El, type Entry, type Meaning, type Rect, type Brush } from '../store'
 import { thumbnail, shrinkImage, cropRegion, W, H } from '../render'
@@ -26,6 +27,16 @@ const BRUSHES: { b: Brush; name: string; icon: string }[] = [
   { b: 'watercolor', name: '水彩', icon: '🖌️' },
   { b: 'marker', name: '麥克筆', icon: '🖊️' },
 ]
+
+/** 工具列上的一顆按鈕：大圖示＋小字，選到時底色會滑過去 */
+function RailBtn({ on, icon, label, onClick, disabled }: { on?: boolean; icon: string; label: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button className={`rt ${on ? 'on' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={on} title={label}>
+      {on && <motion.span layoutId="tool-pill" className="rt-pill" transition={{ type: 'spring', duration: 0.35, bounce: 0.15 }} />}
+      <span className="rt-ic" aria-hidden="true">{icon}</span><span className="rt-label">{label}</span>
+    </button>
+  )
+}
 
 export function AiBadge() {
   const m = useAiMode()
@@ -56,6 +67,8 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
   const [care, setCare] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const askText = useAskText()
+  const [tray, setTray] = useState(false)
+  const [lastSticker, setLastSticker] = useState(STICKERS[0].emoji)
 
   const change = (next: El[]) => {
     setUndo((u) => [...u.slice(-40), els])
@@ -150,125 +163,169 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
   ], [meanings, ask])
   const isOn = (t: Tool) => JSON.stringify(t) === JSON.stringify(tool)
 
+  const isBrush = tool.t === 'brush' || tool.t === 'text'
+  const stickerOn = tool.t === 'sticker'
+  const stepNo = !ask ? 0 : ask.stage === 'kind' ? 1 : ask.stage === 'follow' ? 2 : 3
+
   return (
-    <div className="create">
-      <aside className="tools">
-        <div className="group">
-          <h4>筆刷</h4>
-          {BRUSHES.map((b) => (
-            <button key={b.b} className={`tool ${isOn({ t: 'brush', brush: b.b }) ? 'on' : ''}`} onClick={() => setTool({ t: 'brush', brush: b.b })}>{b.icon} {b.name}</button>
-          ))}
-          <button className={`tool ${tool.t === 'eraser' ? 'on' : ''}`} onClick={() => setTool({ t: 'eraser' })}>🧽 橡皮擦</button>
-        </div>
-        <div className="group">
-          <h4>顏色</h4>
-          <div className="swatches">
-            {PALETTE.map(([hex, name]) => (
-              <button key={hex} title={name} aria-label={name} className={`sw ${color === hex ? 'on' : ''}`} style={{ background: hex }} onClick={() => { setColor(hex); if (tool.t !== 'brush' && tool.t !== 'text') setTool({ t: 'brush', brush: 'crayon' }) }} />
-            ))}
-          </div>
-          <label className="small">粗細 <input type="range" min={3} max={40} value={width} onChange={(e) => setWidth(+e.target.value)} /></label>
-        </div>
-        <div className="group">
-          <h4>拼貼・文字・照片</h4>
-          <div className="stickers">
-            {STICKERS.map((s) => (
-              <button key={s.emoji} title={s.name} className={`st ${isOn({ t: 'sticker', emoji: s.emoji }) ? 'on' : ''}`} onClick={() => setTool({ t: 'sticker', emoji: s.emoji })}>{s.emoji}</button>
-            ))}
-          </div>
-          <button className={`tool ${tool.t === 'text' ? 'on' : ''}`} onClick={() => setTool({ t: 'text' })}>🔤 放文字</button>
-          <button className="tool" onClick={() => fileRef.current?.click()}>📷 拍照／放照片</button>
-          <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { addPhoto(e.target.files?.[0]); e.target.value = '' }} />
-          <button className={`tool ${tool.t === 'move' ? 'on' : ''}`} onClick={() => setTool({ t: 'move' })}>✋ 移動</button>
-          {tool.t === 'move' && selected && (
-            <button className="tool danger" onClick={() => { change(els.filter((e) => e.id !== selected)); setSelected(null) }}>🗑 刪掉選到的</button>
+    <div className="studio">
+      {/* 工具列：一直在畫布左邊，像真的筆筒 */}
+      <div className="rail-tools" role="toolbar" aria-label="畫畫工具">
+        {BRUSHES.map((b) => (
+          <RailBtn key={b.b} on={isOn({ t: 'brush', brush: b.b })} icon={b.icon} label={b.name} onClick={() => { setTray(false); setTool({ t: 'brush', brush: b.b }) }} />
+        ))}
+        <RailBtn on={tool.t === 'eraser'} icon="🧽" label="橡皮擦" onClick={() => { setTray(false); setTool({ t: 'eraser' }) }} />
+        <span className="rt-sep" />
+        <RailBtn on={stickerOn} icon={stickerOn ? (tool as { emoji: string }).emoji : '🌈'} label="貼圖" onClick={() => { setTray((v) => !v || !stickerOn); setTool({ t: 'sticker', emoji: stickerOn ? (tool as { emoji: string }).emoji : lastSticker }) }} />
+        <RailBtn on={tool.t === 'text'} icon="🔤" label="文字" onClick={() => { setTray(false); setTool({ t: 'text' }) }} />
+        <RailBtn icon="📷" label="照片" onClick={() => { setTray(false); fileRef.current?.click() }} />
+        <RailBtn on={tool.t === 'move'} icon="✋" label="移動" onClick={() => { setTray(false); setTool({ t: 'move' }) }} />
+        <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { addPhoto(e.target.files?.[0]); e.target.value = '' }} />
+        <span className="rt-sep" />
+        <RailBtn icon="↶" label="上一步" onClick={doUndo} disabled={!undo.length} />
+        <RailBtn icon="↷" label="下一步" onClick={doRedo} disabled={!redo.length} />
+
+        <AnimatePresence>
+          {tray && stickerOn && (
+            <motion.div className="tray" role="dialog" aria-label="選一個貼圖"
+              initial={{ opacity: 0, x: -8, scale: 0.97 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: -4, scale: 0.98, transition: { duration: 0.12 } }}>
+              <p className="tray-title">選一個貼圖，再點畫布放上去</p>
+              <div className="stickers">
+                {STICKERS.map((s) => (
+                  <button key={s.emoji} title={s.name} aria-label={s.name} className={`st ${isOn({ t: 'sticker', emoji: s.emoji }) ? 'on' : ''}`}
+                    onClick={() => { setLastSticker(s.emoji); setTool({ t: 'sticker', emoji: s.emoji }); setTray(false) }}>{s.emoji}</button>
+                ))}
+              </div>
+            </motion.div>
           )}
-        </div>
-        <div className="group row">
-          <button className="btn ghost sm" onClick={doUndo} disabled={!undo.length}>↶ 上一步</button>
-          <button className="btn ghost sm" onClick={doRedo} disabled={!redo.length}>↷</button>
-        </div>
-      </aside>
+        </AnimatePresence>
+      </div>
 
       <section className="stage">
         <div className="stage-bar">
-          <input className="title-in" placeholder="替這張畫取個名字（可以不取）" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <button className={`btn ${tool.t === 'region' ? '' : 'accent'}`} onClick={() => setTool({ t: 'region' })}>
+          <input className="title-in" placeholder="替這張畫取個名字（可以不取）" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="畫的名字" />
+          <button className={`btn talk ${tool.t === 'region' ? 'on' : ''}`} onClick={() => { setTray(false); setTool({ t: 'region' }) }}>
             ⬚ 圈一塊，和 AI 夥伴聊聊
           </button>
+          <button className="btn save" onClick={() => setSaving(true)} disabled={!els.length && !notes.length}>存起來</button>
         </div>
-        {tool.t === 'region' && !ask && <div className="tip">在畫上拖拉，框出你想說說看的地方。</div>}
-        <Canvas
-          els={els} onChange={change} tool={tool} color={color} width={width}
-          marks={marks} onRegion={startAsk} selected={tool.t === 'move' ? selected : null} onSelect={setSelected}
-          onAskText={() => askText.open('想放上什麼字？')}
-        />
+
+        <div className="board-wrap">
+          <AnimatePresence>
+            {tool.t === 'region' && !ask && (
+              <motion.div key="tip" className="float-tip" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
+                在畫上拖拉，框出你想說說看的地方
+              </motion.div>
+            )}
+            {tool.t === 'move' && selected && (
+              <motion.button key="del" className="float-tip del" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}
+                onClick={() => { change(els.filter((e) => e.id !== selected)); setSelected(null) }}>🗑 刪掉選到的</motion.button>
+            )}
+          </AnimatePresence>
+          <Canvas
+            els={els} onChange={change} tool={tool} color={color} width={width}
+            marks={marks} onRegion={startAsk} selected={tool.t === 'move' ? selected : null} onSelect={setSelected}
+            onAskText={() => askText.open('想放上什麼字？')}
+          />
+          {!els.length && tool.t !== 'region' && <p className="board-hint" aria-hidden="true">隨便畫一筆就好，沒有對錯</p>}
+        </div>
+
+        {/* 顏色台：放在畫布正下方，手不用移很遠 */}
+        <div className={`dock ${isBrush ? '' : 'dim'}`}>
+          <div className="swatches" role="radiogroup" aria-label="顏色">
+            {PALETTE.map(([hex, name]) => (
+              <button key={hex} title={name} aria-label={name} role="radio" aria-checked={color === hex} className={`sw ${color === hex ? 'on' : ''}`} style={{ background: hex }}
+                onClick={() => { setColor(hex); if (tool.t !== 'brush' && tool.t !== 'text') setTool({ t: 'brush', brush: 'crayon' }) }} />
+            ))}
+          </div>
+          <span className="dock-sep" />
+          <label className="size">
+            <span className="sr">粗細</span>
+            <span className="size-dot" style={{ width: Math.max(6, width * 0.8), height: Math.max(6, width * 0.8), background: color }} aria-hidden="true" />
+            <input type="range" min={3} max={40} value={width} onChange={(e) => setWidth(+e.target.value)} aria-label="筆的粗細" />
+          </label>
+        </div>
         <p className="ethic">AI 夥伴只會描述看得到的東西、問問題。它<b>不會</b>說「塗紅色代表你很暴躁」這種話——你說的才算數。</p>
       </section>
 
       <aside className="side">
-        <div className="card">
-          <h4>🫧 AI 夥伴 <AiBadge /></h4>
-          {ask?.thinking && <p className="bubble thinking">想一想怎麼問你比較好…</p>}
-          {!ask && (
-            <p className="muted">想說說畫裡的某個地方嗎？按「圈一塊」框起來，我會問你一點點問題。不想說也完全沒關係。</p>
-          )}
-          {ask && !ask.thinking && ask.stage !== 'confirm' && (
-            <div className="ask">
-              <p className="bubble">{ask.step.question}</p>
-              {ask.step.hint && <p className="muted small">{ask.step.hint}</p>}
-              <div className="chips">
-                {ask.step.chips.map((c) => {
-                  const on = ask.stage === 'follow' && ask.picks.includes(c)
-                  return (
-                    <button key={c} className={`chip ${on ? 'on' : ''}`} onClick={() => {
-                      if (ask.stage === 'kind') pickKind(c)
-                      else if (ask.step.multi) setAsk({ ...ask, picks: on ? ask.picks.filter((p) => p !== c) : [...ask.picks, c] })
-                      else setAsk({ ...ask, picks: on ? [] : [c] })
-                    }}>{c}</button>
-                  )
-                })}
-              </div>
-              {ask.stage === 'follow' && (
-                <>
-                  <textarea rows={2} placeholder="也可以自己寫（選填）" value={ask.free} onChange={(e) => setAsk({ ...ask, free: e.target.value })} />
-                  <div className="row">
-                    <MicButton onText={(t) => { setVoiceUses((v) => v + 1); setAsk((a) => a && { ...a, free: a.free + t }) }} />
-                    <span className="grow" />
-                    <button className="btn" onClick={() => toConfirm(ask)}>好了</button>
-                  </div>
-                </>
-              )}
-              <button className="link" onClick={() => setAsk(null)}>先不要聊這塊</button>
-            </div>
-          )}
-          {ask && !ask.thinking && ask.stage === 'confirm' && (
-            <div className="ask">
-              <p className="muted small">我把你說的整理成一句話，<b>只有你按「對」才會記下來</b>：</p>
-              {ask.editing ? (
-                <textarea rows={3} value={ask.summary} onChange={(e) => setAsk({ ...ask, summary: e.target.value })} autoFocus />
-              ) : (
-                <p className="bubble me">{ask.summary}</p>
-              )}
-              <div className="row wrap">
-                <button className="btn" onClick={confirm}>✓ 對，記下來</button>
-                <button className="btn ghost" onClick={() => setAsk({ ...ask, editing: !ask.editing })}>{ask.editing ? '改好了' : '✎ 我想改一下'}</button>
-                <button className="btn ghost" onClick={() => setAsk(null)}>不要記</button>
-              </div>
-            </div>
-          )}
+        <div className="card ai-card">
+          <div className="ai-head">
+            <h4>🫧 AI 夥伴 <AiBadge /></h4>
+            {ask && (
+              <ol className="steps" aria-label="聊天進度">
+                {['是什麼', '多說一點', '你確認'].map((t, i) => <li key={t} className={stepNo > i ? 'done' : ''} aria-current={stepNo === i + 1 ? 'step' : undefined}>{t}</li>)}
+              </ol>
+            )}
+          </div>
+          <AnimatePresence mode="wait" initial={false}>
+            {ask?.thinking ? (
+              <motion.p key="think" className="bubble thinking" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <span className="dots" aria-hidden="true"><i /><i /><i /></span> 想一想怎麼問你比較好…
+              </motion.p>
+            ) : !ask ? (
+              <motion.div key="idle" className="ai-idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <p className="muted">想說說畫裡的某個地方嗎？按上面的<b>「圈一塊」</b>框起來，我會問你一點點問題。不想說也完全沒關係。</p>
+              </motion.div>
+            ) : ask.stage !== 'confirm' ? (
+              <motion.div key={`q-${ask.stage}`} className="ask" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
+                {ask.image && <img className="ask-crop" src={ask.image} alt="你圈起來的地方" />}
+                <p className="bubble">{ask.step.question}</p>
+                {ask.step.hint && <p className="muted small">{ask.step.hint}</p>}
+                <div className="chips">
+                  {ask.step.chips.map((c, i) => {
+                    const on = ask.stage === 'follow' && ask.picks.includes(c)
+                    return (
+                      <motion.button key={c} className={`chip ${on ? 'on' : ''}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 * i }} whileTap={{ scale: 0.95 }} onClick={() => {
+                        if (ask.stage === 'kind') pickKind(c)
+                        else if (ask.step.multi) setAsk({ ...ask, picks: on ? ask.picks.filter((p) => p !== c) : [...ask.picks, c] })
+                        else setAsk({ ...ask, picks: on ? [] : [c] })
+                      }}>{c}</motion.button>
+                    )
+                  })}
+                </div>
+                {ask.stage === 'follow' && (
+                  <>
+                    <textarea rows={2} placeholder="也可以自己寫（選填）" value={ask.free} onChange={(e) => setAsk({ ...ask, free: e.target.value })} />
+                    <div className="row">
+                      <MicButton onText={(t) => { setVoiceUses((v) => v + 1); setAsk((a) => a && { ...a, free: a.free + t }) }} />
+                      <span className="grow" />
+                      <button className="btn" onClick={() => toConfirm(ask)}>好了</button>
+                    </div>
+                  </>
+                )}
+                <button className="link" onClick={() => setAsk(null)}>先不要聊這塊</button>
+              </motion.div>
+            ) : (
+              <motion.div key="confirm" className="ask" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
+                <p className="muted small">我把你說的整理成一句話，<b>只有你按「對」才會記下來</b>：</p>
+                {ask.editing ? (
+                  <textarea rows={3} value={ask.summary} onChange={(e) => setAsk({ ...ask, summary: e.target.value })} autoFocus />
+                ) : (
+                  <p className="bubble me">{ask.summary}</p>
+                )}
+                <div className="row wrap">
+                  <button className="btn" onClick={confirm}>✓ 對，記下來</button>
+                  <button className="btn ghost" onClick={() => setAsk({ ...ask, editing: !ask.editing })}>{ask.editing ? '改好了' : '✎ 我想改一下'}</button>
+                  <button className="btn ghost" onClick={() => setAsk(null)}>不要記</button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {meanings.length > 0 && (
           <div className="card">
-            <h4>已確認的畫意</h4>
+            <h4>已確認的畫意 <span className="count">{meanings.length}</span></h4>
             <ol className="meanings">
-              {meanings.map((m) => (
-                <li key={m.id}>
-                  {m.answer}
-                  <button className="link" onClick={() => setMeanings((ms) => ms.filter((x) => x.id !== m.id))}>刪除</button>
-                </li>
-              ))}
+              <AnimatePresence initial={false}>
+                {meanings.map((m) => (
+                  <motion.li key={m.id} layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+                    {m.answer}
+                    <button className="link" onClick={() => setMeanings((ms) => ms.filter((x) => x.id !== m.id))}>刪除</button>
+                  </motion.li>
+                ))}
+              </AnimatePresence>
             </ol>
           </div>
         )}
@@ -291,8 +348,6 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
             </ul>
           )}
         </div>
-
-        <button className="btn big" onClick={() => setSaving(true)} disabled={!els.length && !notes.length}>💾 存起來</button>
       </aside>
 
       {saving && (

@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react'
+import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import Create from './pages/Create'
 import Sandbox from './pages/Sandbox'
 import Records from './pages/Records'
@@ -10,17 +11,19 @@ import Settings from './pages/Settings'
 import { Modal, HelpResources } from './ui'
 import { useStore } from './store'
 
-const NAV = [
-  ['home', '🏡', '首頁'],
-  ['create', '🎨', '畫畫'],
-  ['records', '🗂', '我的紀錄'],
-  ['cards', '💌', '表達卡'],
-  ['bsrs', '🌡', '心情溫度計'],
-  ['situations', '📍', '情境紀錄'],
-  ['trends', '📈', '趨勢'],
-  ['receiver', '👪', '接收者'],
-  ['settings', '⚙', '設定'],
-] as const
+type NavItem = readonly [page: string, icon: string, label: string]
+
+/** 資訊架構：依「我想做什麼」分三組，而不是依功能名稱排一長列 */
+const GROUPS: { title: string; items: NavItem[] }[] = [
+  { title: '表達', items: [['create', '🎨', '畫畫'], ['records', '🗂', '我的紀錄'], ['cards', '💌', '表達卡']] },
+  { title: '了解自己', items: [['bsrs', '🌡', '心情溫度計'], ['situations', '📍', '情境紀錄'], ['trends', '📈', '趨勢']] },
+  { title: '陪伴的人', items: [['receiver', '👪', '接收者'], ['settings', '⚙', '設定']] },
+]
+/** 手機底部分頁列：最常用的四個放拇指範圍，其餘收進「更多」 */
+const TABS: NavItem[] = [['home', '🏡', '首頁'], ['create', '🎨', '畫畫'], ['records', '🗂', '紀錄'], ['cards', '💌', '表達卡']]
+const MORE: NavItem[] = [['bsrs', '🌡', '心情溫度計'], ['situations', '📍', '情境紀錄'], ['trends', '📈', '趨勢'], ['receiver', '👪', '接收者'], ['settings', '⚙', '設定']]
+
+const EASE_OUT = [0.23, 1, 0.32, 1] as const
 
 /** 每頁頂端的標題與一句說明（首頁、畫布頁不顯示） */
 const HEADS: Record<string, [string, string]> = {
@@ -119,7 +122,8 @@ function Home({ go }: { go: (p: string) => void }) {
 export default function App() {
   const [route, setRoute] = useState<{ page: string; id: string | null; key: number }>({ page: 'home', id: null, key: 0 })
   const [help, setHelp] = useState(false)
-  const go = (page: string, id?: string) => setRoute((r) => ({ page, id: id ?? null, key: r.key + 1 }))
+  const [more, setMore] = useState(false)
+  const go = (page: string, id?: string) => { setMore(false); setRoute((r) => ({ page, id: id ?? null, key: r.key + 1 })); window.scrollTo({ top: 0 }) }
 
   let body
   switch (route.page) {
@@ -137,33 +141,105 @@ export default function App() {
 
   const head = HEADS[route.page]
   const navOn = (k: string) => route.page === k || (k === 'records' && route.page === 'sandbox')
+  const focus = route.page === 'create' || route.page === 'sandbox'
+  const moreOn = MORE.some(([k]) => navOn(k))
 
   return (
-    <div className="app">
-      <header className="top">
-        <button className="brand" onClick={() => go('home')} aria-label="回首頁">
-          <span className="brand-mark" aria-hidden="true">🎨</span>
-          <span className="brand-name">繪療<small>NeuroCanvas</small></span>
-        </button>
-        <nav aria-label="主選單">
-          {NAV.slice(1).map(([k, ic, l]) => (
-            <button key={k} className={navOn(k) ? 'on' : ''} aria-current={navOn(k) ? 'page' : undefined} onClick={() => go(k)}>
-              <span className="nav-ic" aria-hidden="true">{ic}</span>{l}
+    <MotionConfig reducedMotion="user" transition={{ duration: 0.25, ease: EASE_OUT }}>
+      <div className={`app ${focus ? 'focus' : ''}`}>
+        <aside className="rail" aria-label="主選單">
+          <button className="brand" onClick={() => go('home')} aria-label="回首頁">
+            <span className="brand-mark" aria-hidden="true">🎨</span>
+            <span className="brand-name">繪療<small>NeuroCanvas</small></span>
+          </button>
+          <nav>
+            <button className={`nav-item ${navOn('home') ? 'on' : ''}`} onClick={() => go('home')} aria-current={navOn('home') ? 'page' : undefined} title="首頁">
+              {navOn('home') && <motion.span layoutId="nav-pill" className="nav-pill" />}
+              <span className="nav-ic" aria-hidden="true">🏡</span><span className="nav-label">首頁</span>
+            </button>
+            {GROUPS.map((g) => (
+              <div key={g.title} className="nav-group">
+                <p className="nav-title">{g.title}</p>
+                {g.items.map(([k, ic, l]) => (
+                  <button key={k} className={`nav-item ${navOn(k) ? 'on' : ''}`} onClick={() => go(k)} aria-current={navOn(k) ? 'page' : undefined} title={l}>
+                    {navOn(k) && <motion.span layoutId="nav-pill" className="nav-pill" />}
+                    <span className="nav-ic" aria-hidden="true">{ic}</span><span className="nav-label">{l}</span>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </nav>
+          <p className="rail-foot">學生研究原型・非醫療用途</p>
+        </aside>
+
+        <header className="mtop">
+          <button className="brand" onClick={() => go('home')} aria-label="回首頁">
+            <span className="brand-mark" aria-hidden="true">🎨</span>
+            <span className="brand-name">繪療<small>NeuroCanvas</small></span>
+          </button>
+        </header>
+
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.main
+            key={route.key}
+            className={`page page-${route.page}`}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4, transition: { duration: 0.12 } }}
+          >
+            {head && (
+              <div className="page-head">
+                <h1>{head[0]}</h1>
+                <p>{head[1]}</p>
+              </div>
+            )}
+            {body}
+          </motion.main>
+        </AnimatePresence>
+
+        <nav className="tabbar" aria-label="分頁">
+          {TABS.map(([k, ic, l]) => (
+            <button key={k} className={navOn(k) ? 'on' : ''} onClick={() => go(k)} aria-current={navOn(k) ? 'page' : undefined}>
+              {navOn(k) && <motion.span layoutId="tab-pill" className="tab-pill" />}
+              <span className="tab-ic" aria-hidden="true">{ic}</span><span>{l}</span>
             </button>
           ))}
+          <button className={moreOn || more ? 'on' : ''} onClick={() => setMore((m) => !m)} aria-expanded={more}>
+            {moreOn && <motion.span layoutId="tab-pill" className="tab-pill" />}
+            <span className="tab-ic" aria-hidden="true">☰</span><span>更多</span>
+          </button>
         </nav>
-      </header>
-      <main key={route.key} className={`page page-${route.page}`}>
-        {head && (
-          <div className="page-head">
-            <h1>{head[0]}</h1>
-            <p>{head[1]}</p>
-          </div>
-        )}
-        {body}
-      </main>
-      <button className="sos" onClick={() => setHelp(true)}><span className="sos-dot" aria-hidden="true" />🤝 我需要有人陪</button>
-      {help && <Modal title="我需要有人陪" onClose={() => setHelp(false)}><HelpResources /></Modal>}
-    </div>
+
+        <AnimatePresence>
+          {more && (
+            <>
+              <motion.div key="scrim" className="sheet-scrim" onClick={() => setMore(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+              <motion.div key="sheet" className="sheet" role="dialog" aria-label="更多功能"
+                initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%', transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
+                transition={{ type: 'spring', duration: 0.4, bounce: 0 }}
+                drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
+                onDragEnd={(_, i) => { if (i.offset.y > 80 || i.velocity.y > 400) setMore(false) }}
+              >
+                <span className="sheet-grip" aria-hidden="true" />
+                {GROUPS.slice(1).map((g) => (
+                  <div key={g.title}>
+                    <p className="nav-title">{g.title}</p>
+                    <div className="sheet-grid">
+                      {g.items.map(([k, ic, l]) => (
+                        <button key={k} className={navOn(k) ? 'on' : ''} onClick={() => go(k)}><span aria-hidden="true">{ic}</span>{l}</button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <button className="sheet-help" onClick={() => { setMore(false); setHelp(true) }}>🤝 我需要有人陪</button>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
+        <button className="sos" onClick={() => setHelp(true)}><span className="sos-dot" aria-hidden="true" />🤝 我需要有人陪</button>
+        {help && <Modal title="我需要有人陪" onClose={() => setHelp(false)}><HelpResources /></Modal>}
+      </div>
+    </MotionConfig>
   )
 }
