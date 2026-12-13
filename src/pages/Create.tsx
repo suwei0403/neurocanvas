@@ -7,6 +7,8 @@ import { thumbnail, shrinkImage, cropRegion, W, H } from '../render'
 import { askAI, useAiMode } from '../ai'
 import { PALETTE, STICKERS, describeRegion, firstQuestion, followUp, summarize, speak, needsCare, seenText, type RegionInfo, type Step } from '../guide'
 import { MicButton, Modal, HelpResources, useAskText } from '../ui'
+import FaceCue from '../FaceCue'
+import type { FaceNote } from '../store'
 
 interface Ask {
   region: Rect
@@ -65,6 +67,8 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
   const [title, setTitle] = useState(existing?.title ?? '')
   const [discomfort, setDiscomfort] = useState<number | null>(existing?.discomfort ?? null)
   const [care, setCare] = useState(false)
+  const [faces, setFaces] = useState<FaceNote[]>(existing?.faces ?? [])
+  const [faceOpen, setFaceOpen] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const askText = useAskText()
   const [tray, setTray] = useState(false)
@@ -151,7 +155,7 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
     const id = existing?.id ?? uid()
     const entry: Entry = {
       id, createdAt: existing?.createdAt ?? Date.now(), title: title.trim() || '沒有名字的畫',
-      elements: els, thumb, meanings, notes, modalities: mod, discomfort,
+      elements: els, thumb, meanings, notes, modalities: mod, discomfort, faces,
       hope: existing?.hope, hopeThumb: existing?.hopeThumb, hopeNeed: existing?.hopeNeed,
     }
     setState((s) => ({ ...s, entries: existing ? s.entries.map((e) => (e.id === id ? entry : e)) : [entry, ...s.entries] }))
@@ -208,7 +212,7 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
           <button className={`btn talk ${tool.t === 'region' ? 'on' : ''}`} onClick={() => { setTray(false); setTool({ t: 'region' }) }}>
             ⬚ 圈一塊，和 AI 夥伴聊聊
           </button>
-          <button className="btn save" onClick={() => setSaving(true)} disabled={!els.length && !notes.length}>存起來</button>
+          <button className="btn save" onClick={() => setSaving(true)} disabled={!els.length && !notes.length && !faces.length}>存起來</button>
         </div>
 
         <div className="board-wrap">
@@ -359,7 +363,22 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
             </ul>
           )}
         </div>
+        <div className="card">
+          <h4>表情線索 <span className="muted small">（可以不用）</span></h4>
+          <p className="muted small">拍一下自己的表情當小線索。只在這台裝置分析、不存照片；表情是什麼意思由你說。</p>
+          <button className="btn sm ghost" onClick={() => setFaceOpen(true)}>📷 用表情當線索</button>
+          {faces.length > 0 && (
+            <ul className="notes">
+              {faces.map((f, i) => (
+                <li key={f.at}>🙂 {f.cues.length ? f.cues.join('、') : '沒有明顯動作'} → 你說「{f.match}」{f.words && `：${f.words}`}
+                  <button className="link" onClick={() => setFaces((fs) => fs.filter((_, j) => j !== i))}>刪除</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </aside>
+      {faceOpen && <FaceCue speakOn={settings.speak} onClose={() => setFaceOpen(false)} onConfirm={(f) => { if (needsCare(f.words)) setCare(true); setFaces((fs) => [...fs, f]) }} />}
 
       {saving && (
         <Modal title="存起來之前" onClose={() => setSaving(false)}>

@@ -26,6 +26,7 @@ export default function Records({ go }: { go: (page: string, id?: string) => voi
               <ul className="meanings plain">{confirmedMeanings(e.meanings).map((m) => <li key={m.id}>✓ {m.answer}</li>)}</ul>
             )}
             {e.notes.map((n, i) => <p key={i} className="small">{n.via === 'voice' ? '🎤' : '✏️'} {n.text}</p>)}
+            {e.faces?.map((f) => <p key={f.at} className="small">🙂 表情線索：{f.cues.join('、') || '沒有明顯動作'} → 你說「{f.match}」{f.words && `：${f.words}`}</p>)}
             {e.hopeNeed && <p className="need">🌱 我的需求：{e.hopeNeed}</p>}
             <div className="row wrap">
               <button className="btn sm ghost" onClick={() => go('create', e.id)}>繼續畫／聊</button>

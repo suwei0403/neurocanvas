@@ -1,6 +1,8 @@
 // 設定：暱稱、AI 引導多寡、語音、分享對象、示範資料、刪除資料
-import { useState } from 'react'
-import { setState, useStore, uid, resetAll, emptyModalities, type Contact, type El, type Entry, type State } from '../store'
+import { useEffect, useRef, useState } from 'react'
+import { getState, setState, useStore, uid, resetAll, restore, emptyModalities, type Contact, type El, type Entry, type State } from '../store'
+import { makeBackup, parseBackup } from '../backup'
+import { speak, zhVoices } from '../guide'
 import { thumbnail } from '../render'
 
 function wave(y: number, color: string, x0 = 60, x1 = 840): El {
@@ -55,7 +57,14 @@ async function makeDemo(): Promise<Partial<State>> {
       { id: uid(), by: '媽媽', text: '你在學校跟同學處不好。', reply: '', at: now - 12 * day, status: 'fix' as const, fix: '不是處不好，是下課我需要安靜一下。' },
     ],
   }]
-  return { entries, bsrs, situations, cards, demo: true }
+  const who5 = [[2, 2, 1, 1, 2], [2, 2, 2, 1, 2], [3, 2, 2, 2, 3], [3, 3, 3, 2, 3], [4, 3, 3, 3, 4]].map((items, i) => ({
+    id: uid(), at: now - (32 - i * 7) * day, items, pct: items.reduce((a, b) => a + b, 0) * 4,
+  }))
+  const friend = entries.find((e) => e.title === '朋友')
+  if (friend) friend.faces = [{ cues: ['嘴角往上'], match: '一樣', words: '有人陪的感覺', at: now - 6 * day }]
+  const exam = entries.find((e) => e.title === '考試週')
+  if (exam) exam.faces = [{ cues: ['嘴角往上'], match: '不太一樣', words: '其實是在硬撐', at: now - 18 * day }]
+  return { entries, bsrs, who5, situations, cards, summaries: [], demo: true }
 }
 
 export default function Settings() {
@@ -78,6 +87,7 @@ export default function Settings() {
           ))}
         </div>
         <label className="ck"><input type="checkbox" checked={settings.speak} onChange={(e) => set({ speak: e.target.checked })} /> AI 夥伴的問題用聲音唸出來</label>
+        <VoicePicker voice={settings.voice} rate={settings.rate} set={set} />
         <label className="ck"><input type="checkbox" checked={settings.cloudAI} onChange={(e) => set({ cloudAI: e.target.checked })} /> 使用雲端語言模型（Claude）讓 AI 夥伴問得更貼近你的畫</label>
         <p className="muted small">開啟時，只會把<b>你圈起來的那一塊畫面</b>、畫面上的物件清單和<b>你的回答</b>送去產生問題，不會送出暱稱或其他紀錄。關掉就改用本機規則版，所有內容都留在這台裝置。</p>
       </div>
@@ -113,8 +123,74 @@ export default function Settings() {
           }}>{busy ? '產生中…' : '📊 載入示範資料（發表用）'}</button>
           <button className="btn danger" onClick={() => confirm('確定刪除全部資料嗎？無法復原。') && resetAll()}>🗑 刪除全部資料</button>
         </div>
+        <Backup />
         {demo && <p className="muted small">目前顯示的是示範資料。</p>}
       </div>
+    </div>
+  )
+}
+
+/** 朗讀聲音：列出這台裝置有的中文聲音，自然的排前面，可以試聽 */
+function VoicePicker({ voice, rate, set }: { voice: string; rate: number; set: (p: { voice?: string; rate?: number }) => void }) {
+  const [voices, setVoices] = useState(() => zhVoices())
+  useEffect(() => {
+    if (!('speechSynthesis' in window)) return
+    const f = () => setVoices(zhVoices())
+    speechSynthesis.addEventListener('voiceschanged', f)
+    const t = setTimeout(f, 500)
+    return () => { speechSynthesis.removeEventListener('voiceschanged', f); clearTimeout(t) }
+  }, [])
+  if (!('speechSynthesis' in window)) return <p className="muted small">這個瀏覽器不支援朗讀。</p>
+  return (
+    <div className="voice-pick">
+      <label>朗讀的聲音
+        <select value={voice} onChange={(e) => set({ voice: e.target.value })}>
+          <option value="">自動挑最自然的{voices[0] ? `（${voices[0].name}）` : ''}</option>
+          {voices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name}（{v.lang}）</option>)}
+        </select>
+      </label>
+      <label>速度
+        <input type="range" min={0.7} max={1.2} step={0.05} value={rate} onChange={(e) => set({ rate: +e.target.value })} aria-label="朗讀速度" />
+      </label>
+      <button className="btn sm ghost" type="button" onClick={() => speak('你好，我是 AI 夥伴。你說的才算數，我們慢慢來。', true)}>🔊 試聽</button>
+      {!voices.length && <p className="muted small">這台裝置沒有中文聲音。Windows 可以到「設定 → 時間與語言 → 語音」加入中文（台灣）；手機通常內建。</p>}
+      <p className="muted small">聲音由這台裝置提供。Edge 的「Natural」或 iPhone 的「Siri」、「進階」聲音最自然。</p>
+    </div>
+  )
+}
+
+/** 備份與還原：資料只在這台裝置，換裝置時用檔案帶過去 */
+function Backup() {
+  const file = useRef<HTMLInputElement>(null)
+  const [msg, setMsg] = useState('')
+  const download = () => {
+    const blob = new Blob([makeBackup(getState())], { type: 'application/json' })
+    const a = document.createElement('a')
+    const d = new Date()
+    a.href = URL.createObjectURL(blob)
+    a.download = `繪療備份-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    setMsg('備份檔已下載。這個檔案裡有你全部的紀錄，請放在安全的地方，不要隨便傳給別人。')
+  }
+  const load = async (f?: File) => {
+    if (!f) return
+    try {
+      const s = parseBackup(await f.text())
+      if (!confirm(`要用這個備份檔（${(s.entries as unknown[]).length} 張畫）取代這台裝置上的資料嗎？`)) return
+      restore(s)
+      setMsg('還原好了。')
+    } catch (e) { setMsg((e as Error).message) }
+  }
+  return (
+    <div className="backup">
+      <p className="muted small"><b>換裝置？</b>先在舊裝置下載備份檔，再到新裝置還原。</p>
+      <div className="row wrap">
+        <button className="btn ghost" onClick={download}>⬇ 下載備份檔</button>
+        <button className="btn ghost" onClick={() => file.current?.click()}>⬆ 從備份檔還原</button>
+        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { load(e.target.files?.[0]); e.target.value = '' }} />
+      </div>
+      {msg && <p className="small">{msg}</p>}
     </div>
   )
 }

@@ -30,6 +30,24 @@ export interface SharedRetell {
   at: number
 }
 
+/** 趨勢摘要（孩子 → 輔導老師等），只放本人勾選的項目，而且是統計數字，不是原始內容 */
+export interface SharedSummary {
+  v: 1
+  k: 'sum'
+  id: string
+  from: string
+  to: { id: string; name: string }
+  at: number
+  days: number // 涵蓋最近幾天（0 = 全部）
+  bsrs?: Pt[]
+  who5?: Pt[]
+  disc?: Pt[]
+  sit?: { label: string; rows: [string, number][] }[]
+  needs?: string[]
+  topics?: [string, number][]
+}
+export type Pt = [at: number, v: number]
+
 const MAX_TEXT = 2000
 const MAX_IMG = 150_000
 
@@ -93,21 +111,40 @@ function cleanRetell(o: Record<string, unknown>): SharedRetell {
   return r
 }
 
-export type Incoming = { kind: 'card'; data: SharedCard } | { kind: 'retell'; data: SharedRetell }
+const pts = (v: unknown, max: number): Pt[] | undefined =>
+  Array.isArray(v) ? v.slice(0, 200).filter((p) => Array.isArray(p)).map((p) => [num(p[0]), Math.max(0, Math.min(max, num(p[1])))] as Pt) : undefined
+const pairs = (v: unknown): [string, number][] =>
+  Array.isArray(v) ? v.slice(0, 12).filter((p) => Array.isArray(p)).map((p) => [str(p[0], 40), num(p[1])] as [string, number]).filter(([k]) => k) : []
+
+function cleanSummary(o: Record<string, unknown>): SharedSummary {
+  const to = (o.to ?? {}) as Record<string, unknown>
+  const r: SharedSummary = { v: 1, k: 'sum', id: str(o.id, 40), from: str(o.from, 40), to: { id: str(to.id, 40), name: str(to.name, 40) }, at: num(o.at), days: num(o.days) }
+  if (o.bsrs) r.bsrs = pts(o.bsrs, 20)
+  if (o.who5) r.who5 = pts(o.who5, 100)
+  if (o.disc) r.disc = pts(o.disc, 10)
+  if (Array.isArray(o.sit)) r.sit = (o.sit as Record<string, unknown>[]).slice(0, 6).map((g) => ({ label: str(g?.label, 20), rows: pairs(g?.rows) }))
+  if (Array.isArray(o.needs)) r.needs = (o.needs as unknown[]).slice(0, 20).map((x) => str(x, 300)).filter(Boolean)
+  if (o.topics) r.topics = pairs(o.topics)
+  if (!r.id) throw new Error('連結內容不完整')
+  return r
+}
+
+export type Incoming = { kind: 'card'; data: SharedCard } | { kind: 'retell'; data: SharedRetell } | { kind: 'sum'; data: SharedSummary }
 
 /** 讀網址 # 後面的分享內容；沒有就回傳 null */
 export async function readHash(hash = location.hash): Promise<Incoming | null> {
-  const m = hash.match(/^#(c|r)=([A-Za-z0-9_-]+)$/)
+  const m = hash.match(/^#(c|r|s)=([A-Za-z0-9_-]+)$/)
   if (!m) return null
   const o = await unpack(m[2])
   if (!o || typeof o !== 'object') throw new Error('連結格式不對')
   const rec = o as Record<string, unknown>
   if (m[1] === 'c' && rec.k === 'card') return { kind: 'card', data: cleanCard(rec) }
   if (m[1] === 'r' && rec.k === 'retell') return { kind: 'retell', data: cleanRetell(rec) }
+  if (m[1] === 's' && rec.k === 'sum') return { kind: 'sum', data: cleanSummary(rec) }
   throw new Error('連結格式不對')
 }
 
-export function hasShareHash(hash = location.hash) { return /^#(c|r)=/.test(hash) }
+export function hasShareHash(hash = location.hash) { return /^#(c|r|s)=/.test(hash) }
 
 const base = () => location.origin + location.pathname
 
@@ -144,6 +181,11 @@ export async function cardLink(card: Card, to: Contact, nickname: string, thumb?
 /** 接收者端：做出回傳給孩子的回述連結 */
 export async function retellLink(r: SharedRetell): Promise<string> {
   return `${base()}#r=${await pack(r)}`
+}
+
+/** 孩子端：趨勢摘要連結 */
+export async function summaryLink(sum: SharedSummary): Promise<string> {
+  return `${base()}#s=${await pack(sum)}`
 }
 
 /** 手機上叫出分享選單（LINE、簡訊…），不支援就複製 */
