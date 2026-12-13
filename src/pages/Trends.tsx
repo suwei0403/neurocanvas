@@ -3,11 +3,11 @@ import { useStore, type Modality } from '../store'
 import { wordScore, topicCount } from '../guide'
 
 const MOD: { k: Modality; name: string; c: string }[] = [
-  { k: 'draw', name: '畫', c: '#5b8def' },
-  { k: 'collage', name: '拼貼', c: '#f2a541' },
-  { k: 'photo', name: '照片', c: '#9b6bd3' },
-  { k: 'text', name: '文字', c: '#3bb08f' },
-  { k: 'voice', name: '語音', c: '#e8668b' },
+  { k: 'draw', name: '畫', c: '#6c95c4' },
+  { k: 'collage', name: '拼貼', c: '#e7a95a' },
+  { k: 'photo', name: '照片', c: '#9583c2' },
+  { k: 'text', name: '文字', c: '#5aa88a' },
+  { k: 'voice', name: '語音', c: '#d9788f' },
 ]
 
 function weekKey(t: number) {
@@ -29,7 +29,7 @@ function StackBars({ cols }: { cols: { label: string; parts: { v: number; c: str
   const bw = Math.min(46, (Wd - pad) / Math.max(cols.length, 1) - 10)
   return (
     <svg viewBox={`0 0 ${Wd} ${Hd + 24}`} className="chart">
-      <line x1={pad} y1={Hd} x2={Wd} y2={Hd} stroke="#ccc" />
+      <line x1={pad} y1={Hd} x2={Wd} y2={Hd} stroke="#d9cdbb" />
       {cols.map((col, i) => {
         const x = pad + 8 + i * ((Wd - pad) / cols.length)
         let y = Hd
@@ -58,7 +58,7 @@ function Line({ pts, max, color, bands }: { pts: { label: string; v: number }[];
     <svg viewBox={`0 0 ${Wd} ${Hd + 24}`} className="chart">
       {bands?.map((b, i) => { const r = <rect key={i} x={pad} y={sy(b.to)} width={Wd - pad} height={sy(from) - sy(b.to)} fill={b.c} />; from = b.to; return r })}
       {[0, max / 2, max].map((v) => <text key={v} x={pad - 6} y={sy(v) + 4} textAnchor="end" className="ax">{v}</text>)}
-      <line x1={pad} y1={Hd} x2={Wd} y2={Hd} stroke="#ccc" />
+      <line x1={pad} y1={Hd} x2={Wd} y2={Hd} stroke="#d9cdbb" />
       <polyline fill="none" stroke={color} strokeWidth={2.5} points={pts.map((p, i) => `${sx(i)},${sy(p.v)}`).join(' ')} />
       {pts.map((p, i) => (
         <g key={i}>
@@ -90,7 +90,7 @@ export default function Trends() {
   const wordCols = weeks.map((w) => {
     const t = sorted.filter((e) => weekKey(e.createdAt) === w).flatMap(textsOf).join(' ')
     const s = wordScore(t)
-    return { label: wlabel(w), parts: [{ v: s.pos, c: '#3bb08f', name: '正向詞' }, { v: s.neg, c: '#8a8fa3', name: '負向詞' }] }
+    return { label: wlabel(w), parts: [{ v: s.pos, c: '#5aa88a', name: '正向詞' }, { v: s.neg, c: '#a7a2b4', name: '負向詞' }] }
   })
   // 5. 高頻主題
   const topics = topicCount(sorted.flatMap(textsOf)).slice(0, 8)
@@ -132,13 +132,13 @@ export default function Trends() {
         </section>
         <section className="card">
           <h4>③ 不適自評（0–10）</h4>
-          {disc.length ? <Line pts={disc} max={10} color="#e07a5f" /> : <p className="muted">存畫的時候填分數，就會出現在這裡。</p>}
+          {disc.length ? <Line pts={disc} max={10} color="#d9825b" /> : <p className="muted">存畫的時候填分數，就會出現在這裡。</p>}
         </section>
         <section className="card">
           <h4>④ 語詞趨勢</h4>
           <p className="muted small">正向與負向情緒用詞的次數（只是字詞統計，不代表心理狀態）。</p>
           <StackBars cols={wordCols} />
-          <Legend items={[{ name: '正向詞', c: '#3bb08f' }, { name: '負向詞', c: '#8a8fa3' }]} />
+          <Legend items={[{ name: '正向詞', c: '#5aa88a' }, { name: '負向詞', c: '#a7a2b4' }]} />
         </section>
         <section className="card">
           <h4>⑤ 高頻主題</h4>
@@ -154,7 +154,7 @@ export default function Trends() {
           <h4>🌡 BSRS-5 心情溫度計</h4>
           {bsrsPts.length ? (
             <>
-              <Line pts={bsrsPts} max={20} color="#3d5a80" bands={[{ to: 5, c: '#e8f5ee' }, { to: 9, c: '#fdf6e3' }, { to: 14, c: '#fdeee3' }, { to: 20, c: '#fbe4e4' }]} />
+              <Line pts={bsrsPts} max={20} color="#3f7570" bands={[{ to: 5, c: '#e8f5ee' }, { to: 9, c: '#fdf6e3' }, { to: 14, c: '#fdeee3' }, { to: 20, c: '#fbe4e4' }]} />
               <Legend items={[{ name: '0–5 良好', c: '#e8f5ee' }, { name: '6–9 輕度', c: '#fdf6e3' }, { name: '10–14 中度', c: '#fdeee3' }, { name: '15+ 重度', c: '#fbe4e4' }]} />
             </>
           ) : <p className="muted">還沒有填過心情溫度計。</p>}

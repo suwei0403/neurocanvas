@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { askAI } from '../ai'
 import { AiBadge } from './Create'
-import Canvas, { type Tool } from '../Canvas'
+import Canvas, { usePenMode, type Tool } from '../Canvas'
 import { getState, setState, type El } from '../store'
 import { thumbnail } from '../render'
 import { STICKERS, diffQuestions, speak } from '../guide'
@@ -19,6 +19,7 @@ export default function Sandbox({ entryId, onDone }: { entryId: string; onDone: 
   const [need, setNeed] = useState(entry?.hopeNeed ?? '')
   const [qs, setQs] = useState<string[]>([])
   const [thinking, setThinking] = useState(false)
+  const pen = usePenMode()
 
   if (!entry) return <p>找不到這張畫。</p>
 
@@ -70,7 +71,7 @@ export default function Sandbox({ entryId, onDone }: { entryId: string; onDone: 
                   <button key={s.emoji} title={s.name} className={`st ${tool.t === 'sticker' && tool.emoji === s.emoji ? 'on' : ''}`} onClick={() => setTool({ t: 'sticker', emoji: s.emoji })}>{s.emoji}</button>
                 ))}
               </div>
-              <Canvas els={hope} onChange={setHope} tool={tool} color="#43a047" width={14} selected={selected} onSelect={setSelected} />
+              <Canvas els={hope} onChange={setHope} tool={tool} color="#43a047" width={14} selected={selected} onSelect={setSelected} penOnly={pen.penOnly} onPen={pen.onPen} />
             </>
           ) : (
             <img src={preview} alt="希望" />
