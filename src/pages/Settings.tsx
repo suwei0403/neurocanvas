@@ -96,7 +96,7 @@ export default function Settings() {
         <h4>可以分享的對象</h4>
         <ul className="hist">
           {contacts.map((p) => (
-            <li key={p.id}>{p.name}（{p.role}）
+            <li key={p.id}>{p.name}{p.name !== p.role && `（${p.role}）`}
               <button className="link danger" onClick={() => setState((s) => ({ ...s, contacts: s.contacts.filter((x) => x.id !== p.id) }))}>移除</button>
             </li>
           ))}

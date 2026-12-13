@@ -89,10 +89,10 @@ export default function FaceCue({ onConfirm, onClose, speakOn }: { onConfirm: (n
           <ul className="small">
             <li>照片只在這台裝置上分析，<b>不會保存、不會上傳</b>。</li>
             <li>AI 只會說它看到的臉部動作（像「嘴角往上」），<b>不會</b>說你是什麼心情。</li>
-            <li>表情是什麼意思，由你決定；你按確認才會記下來。選「不想說」就什麼都不記。</li>
+            <li>表情是什麼意思，由你決定；你按確認才會記下來。拍完後如果選「不想說」，就什麼都不記。</li>
           </ul>
           {err && <p className="fix-tag">{err}</p>}
-          <div className="row"><span className="grow" /><button className="btn ghost" onClick={close}>不用了</button><button className="btn" onClick={open}>📷 打開相機</button></div>
+          <div className="row"><span className="grow" /><button className="btn ghost" onClick={close}>先不要</button><button className="btn" onClick={open}>📷 打開相機</button></div>
         </>
       )}
       {stage === 'camera' && (

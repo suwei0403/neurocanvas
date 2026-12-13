@@ -76,7 +76,7 @@ export function SummaryShareModal({ onClose }: { onClose: () => void }) {
         <legend>給誰</legend>
         {!contacts.length && <p className="muted small">還沒有對象，可以到「設定」新增。</p>}
         {contacts.map((p) => (
-          <label key={p.id} className="ck"><input type="radio" name="sum-to" checked={to === p.id} onChange={() => setTo(p.id)} /> {p.name}（{p.role}）</label>
+          <label key={p.id} className="ck"><input type="radio" name="sum-to" checked={to === p.id} onChange={() => setTo(p.id)} /> {p.name}{p.name !== p.role && `（${p.role}）`}</label>
         ))}
       </fieldset>
       <fieldset>

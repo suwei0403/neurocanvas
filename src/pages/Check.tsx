@@ -48,12 +48,12 @@ export function Bsrs() {
         ))}
         <div className="row"><span className="grow" /><button className="btn" disabled={!done} onClick={submit}>看結果</button></div>
         {result && (
-          <div className={`bsrs-result ${bsrsBand(result.total).cls}`}>
+          <div className={`bsrs-result ${result.s6 >= 2 ? 'b3' : bsrsBand(result.total).cls}`}>
             <p className="big-num">{result.total} <small>/ 20</small></p>
-            <p>{bsrsBand(result.total).label}</p>
+            <p>前 5 題：{bsrsBand(result.total).label}</p>
             {result.needsHelp && (
               <>
-                <p><b>謝謝你誠實地填寫。</b>這些感覺很重，值得有人陪你一起面對。</p>
+                <p><b>謝謝你誠實地填寫。</b>{result.s6 >= 2 ? '你在第 6 題說最近有自殺的想法，這比總分更重要。' : '這些感覺很重，'}值得有人陪你一起面對。</p>
                 <HelpResources />
               </>
             )}

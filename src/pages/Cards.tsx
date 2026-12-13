@@ -35,7 +35,9 @@ export default function Cards({ entryId }: { entryId: string | null }) {
   const newCard = (eid: string | null) => {
     const e = eid ? entries.find((x) => x.id === eid) : undefined
     const shown = e ? confirmedMeanings(e.meanings) : []
-    const msg = shown.length ? `我畫了一張畫。${shown.map((m) => m.answer).join('')}` : ''
+    // 畫意是對本人說的（「對你來說」），放進卡片要改成本人的口吻
+    const mine = (t: string) => t.replace(/這一塊對你來說/g, '畫裡有一塊對我來說').replace(/你說：/g, '我想說：').replace(/你還不確定/g, '我還不確定')
+    const msg = shown.length ? `我畫了一張畫。${shown.map((m) => mine(m.answer)).join('')}` : ''
     setDraft({
       id: uid(), entryId: e?.id ?? null, createdAt: Date.now(), message: msg, need: e?.hopeNeed ?? '',
       share: { drawing: !!e, meanings: true, need: !!e?.hopeNeed }, recipients: [], retells: [],
@@ -142,7 +144,7 @@ export default function Cards({ entryId }: { entryId: string | null }) {
             {contacts.map((p) => (
               <label key={p.id} className="ck">
                 <input type="checkbox" checked={draft.recipients.includes(p.id)} onChange={(e) => setDraft({ ...draft, recipients: e.target.checked ? [...draft.recipients, p.id] : draft.recipients.filter((x) => x !== p.id) })} />
-                {p.name}（{p.role}）
+                {p.name}{p.name !== p.role && `（${p.role}）`}
               </label>
             ))}
             <p className="muted small">要新增對象，可以到「設定」。</p>
@@ -150,6 +152,7 @@ export default function Cards({ entryId }: { entryId: string | null }) {
           <div className="row">
             <button className="btn ghost" onClick={() => speak(draft.message, speakOn || true)}>🔊 先聽聽看</button>
             <span className="grow" />
+            {(!draft.message.trim() || !draft.recipients.length) && <span className="muted small">{!draft.message.trim() ? '先寫一點想說的話' : '先勾選要給誰看'}，才能送出</span>}
             <button className="btn" onClick={send} disabled={!draft.message.trim() || !draft.recipients.length}>送出</button>
           </div>
         </Modal>

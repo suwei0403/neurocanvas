@@ -532,10 +532,12 @@ label { display: block; margin: 10px 0 6px; font-weight: 600; color: var(--ink-2
   .sos { bottom: calc(92px + env(safe-area-inset-bottom)); right: 12px; padding: 9px 15px; font-size: 14px; }
 
   .studio { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .rail-tools { flex-direction: row; overflow-x: auto; top: 58px; border-radius: 18px; padding: 6px; scrollbar-width: none; }
-  .rail-tools::-webkit-scrollbar { display: none; }
-  .rt { min-width: 58px; flex-shrink: 0; }
-  .rt-sep { width: 1px; height: auto; margin: 6px 3px; flex-shrink: 0; }
+  /* 手機：工具排成兩排，全部一眼看得到（不用橫向捲動找「上一步」） */
+  .rail-tools { flex-direction: row; flex-wrap: wrap; top: 58px; border-radius: 18px; padding: 6px; }
+  .rt { flex: 1 0 18%; min-width: 0; padding: 5px 2px 4px; }
+  .rt-ic { font-size: 20px; }
+  .rt-sep { display: none; }
+  .app.focus .sos { display: none; } /* 畫畫時不擋畫面；「更多」裡一樣有「我需要有人陪」 */
   .tray { position: fixed; left: 12px; right: 12px; top: 130px; width: auto; }
   .stage-bar { flex-wrap: wrap; }
   .title-in { flex-basis: 100%; font-size: 19px; }
