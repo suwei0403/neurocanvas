@@ -1,7 +1,7 @@
 // ① 多模態創作畫布 ＋ ② 畫意梳理與本人確認
 import { useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import Canvas, { type Tool } from '../Canvas'
+import Canvas, { usePenMode, type Tool } from '../Canvas'
 import { getState, setState, uid, emptyModalities, type El, type Entry, type Meaning, type Rect, type Brush } from '../store'
 import { thumbnail, shrinkImage, cropRegion, W, H } from '../render'
 import { askAI, useAiMode } from '../ai'
@@ -68,6 +68,7 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
   const fileRef = useRef<HTMLInputElement>(null)
   const askText = useAskText()
   const [tray, setTray] = useState(false)
+  const pen = usePenMode()
   const [lastSticker, setLastSticker] = useState(STICKERS[0].emoji)
 
   const change = (next: El[]) => {
@@ -203,7 +204,7 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
 
       <section className="stage">
         <div className="stage-bar">
-          <input className="title-in" placeholder="替這張畫取個名字（可以不取）" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="畫的名字" />
+          <input className="title-in" placeholder="畫的名字（可以不取）" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="畫的名字" />
           <button className={`btn talk ${tool.t === 'region' ? 'on' : ''}`} onClick={() => { setTray(false); setTool({ t: 'region' }) }}>
             ⬚ 圈一塊，和 AI 夥伴聊聊
           </button>
@@ -226,6 +227,7 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
             els={els} onChange={change} tool={tool} color={color} width={width}
             marks={marks} onRegion={startAsk} selected={tool.t === 'move' ? selected : null} onSelect={setSelected}
             onAskText={() => askText.open('想放上什麼字？')}
+            penOnly={pen.penOnly} onPen={pen.onPen}
           />
           {!els.length && tool.t !== 'region' && <p className="board-hint" aria-hidden="true">隨便畫一筆就好，沒有對錯</p>}
         </div>
@@ -244,6 +246,15 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
             <span className="size-dot" style={{ width: Math.max(6, width * 0.8), height: Math.max(6, width * 0.8), background: color }} aria-hidden="true" />
             <input type="range" min={3} max={40} value={width} onChange={(e) => setWidth(+e.target.value)} aria-label="筆的粗細" />
           </label>
+          {pen.hasPen && (
+            <>
+              <span className="dock-sep" />
+              <button className={`pen-toggle ${pen.penOnly ? 'on' : ''}`} onClick={() => pen.setPenOnly(!pen.penOnly)} aria-pressed={pen.penOnly}
+                title={pen.penOnly ? '手掌、手指碰到畫布不會畫' : '手指也可以畫'}>
+                ✏️ {pen.penOnly ? '只用觸控筆畫' : '手指也能畫'}
+              </button>
+            </>
+          )}
         </div>
         <p className="ethic">AI 夥伴只會描述看得到的東西、問問題。它<b>不會</b>說「塗紅色代表你很暴躁」這種話——你說的才算數。</p>
       </section>

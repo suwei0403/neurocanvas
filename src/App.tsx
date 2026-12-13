@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import Create from './pages/Create'
 import Sandbox from './pages/Sandbox'
@@ -119,6 +119,19 @@ function Home({ go }: { go: (p: string) => void }) {
   )
 }
 
+/** 很矮的橫向螢幕（手機橫拿、小筆電分割畫面）且寬度夠放側邊選單 */
+const SHORT = '(max-height: 520px) and (orientation: landscape) and (min-width: 600px)'
+function useMedia(q: string) {
+  const [on, setOn] = useState(() => window.matchMedia(q).matches)
+  useEffect(() => {
+    const m = window.matchMedia(q)
+    const f = () => setOn(m.matches)
+    m.addEventListener('change', f)
+    return () => m.removeEventListener('change', f)
+  }, [q])
+  return on
+}
+
 export default function App() {
   const [route, setRoute] = useState<{ page: string; id: string | null; key: number }>({ page: 'home', id: null, key: 0 })
   const [help, setHelp] = useState(false)
@@ -143,10 +156,11 @@ export default function App() {
   const navOn = (k: string) => route.page === k || (k === 'records' && route.page === 'sandbox')
   const focus = route.page === 'create' || route.page === 'sandbox'
   const moreOn = MORE.some(([k]) => navOn(k))
+  const short = useMedia(SHORT)
 
   return (
     <MotionConfig reducedMotion="user" transition={{ duration: 0.25, ease: EASE_OUT }}>
-      <div className={`app ${focus ? 'focus' : ''}`}>
+      <div className={`app ${focus ? 'focus' : ''} ${short && !focus ? 'compact' : ''}`}>
         <aside className="rail" aria-label="主選單">
           <button className="brand" onClick={() => go('home')} aria-label="回首頁">
             <span className="brand-mark" aria-hidden="true">🎨</span>
