@@ -6,11 +6,12 @@ import Records from './pages/Records'
 import Cards from './pages/Cards'
 import Receiver from './pages/Receiver'
 import Trends from './pages/Trends'
-import { Bsrs, Situations } from './pages/Check'
+import { Bsrs, Situations, Who5 } from './pages/Check'
 import Settings from './pages/Settings'
 import { Modal, HelpResources } from './ui'
 import { setState, useStore } from './store'
 import SharedCardView from './pages/SharedCardView'
+import { SharedSummaryView } from './pages/ShareSummary'
 import { clearHash, hasShareHash, readHash, type Incoming, type SharedRetell } from './share'
 
 type NavItem = readonly [page: string, icon: string, label: string]
@@ -18,12 +19,12 @@ type NavItem = readonly [page: string, icon: string, label: string]
 /** 資訊架構：依「我想做什麼」分三組，而不是依功能名稱排一長列 */
 const GROUPS: { title: string; items: NavItem[] }[] = [
   { title: '表達', items: [['create', '🎨', '畫畫'], ['records', '🗂', '我的紀錄'], ['cards', '💌', '表達卡']] },
-  { title: '了解自己', items: [['bsrs', '🌡', '心情溫度計'], ['situations', '📍', '情境紀錄'], ['trends', '📈', '趨勢']] },
+  { title: '了解自己', items: [['bsrs', '🌡', '心情溫度計'], ['who5', '☀️', '幸福指數'], ['situations', '📍', '情境紀錄'], ['trends', '📈', '趨勢']] },
   { title: '陪伴的人', items: [['receiver', '👪', '接收者'], ['settings', '⚙', '設定']] },
 ]
 /** 手機底部分頁列：最常用的四個放拇指範圍，其餘收進「更多」 */
 const TABS: NavItem[] = [['home', '🏡', '首頁'], ['create', '🎨', '畫畫'], ['records', '🗂', '紀錄'], ['cards', '💌', '表達卡']]
-const MORE: NavItem[] = [['bsrs', '🌡', '心情溫度計'], ['situations', '📍', '情境紀錄'], ['trends', '📈', '趨勢'], ['receiver', '👪', '接收者'], ['settings', '⚙', '設定']]
+const MORE: NavItem[] = [['bsrs', '🌡', '心情溫度計'], ['who5', '☀️', '幸福指數'], ['situations', '📍', '情境紀錄'], ['trends', '📈', '趨勢'], ['receiver', '👪', '接收者'], ['settings', '⚙', '設定']]
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const
 
@@ -199,6 +200,7 @@ export default function App() {
     case 'receiver': body = <Receiver />; break
     case 'trends': body = <Trends />; break
     case 'bsrs': body = <Bsrs />; break
+    case 'who5': body = <Who5 />; break
     case 'situations': body = <Situations />; break
     case 'settings': body = <Settings />; break
     default: body = <Home go={go} />
@@ -213,6 +215,7 @@ export default function App() {
   // 打開別人傳來的分享連結
   if (loadingLink) return <div className="app shared"><main><p className="muted">打開連結中…</p></main></div>
   if (incoming?.kind === 'card') return <SharedCardView key={incoming.data.id + incoming.data.retells.length} card={incoming.data} />
+  if (incoming?.kind === 'sum') return <SharedSummaryView sum={incoming.data} />
 
   return (
     <MotionConfig reducedMotion="user" transition={{ duration: 0.25, ease: EASE_OUT }}>

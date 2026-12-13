@@ -36,7 +36,11 @@ export interface Entry {
   notes: { text: string; via: 'text' | 'voice'; at: number }[]
   modalities: Record<Modality, number>
   discomfort: number | null // 0-10 不適自評
+  faces?: FaceNote[] // 表情線索：只記本人確認過的說法，不存照片
 }
+
+/** 表情只是輔助線索：記下看到的動作與本人的說法，照片不保存 */
+export interface FaceNote { cues: string[]; match: string; words: string; at: number }
 
 export interface Retell {
   id: string
@@ -70,6 +74,11 @@ export interface Situation {
 
 export interface Bsrs { id: string; at: number; items: number[]; total: number }
 
+export interface Who5 { id: string; at: number; items: number[]; pct: number }
+
+/** 分享過的趨勢摘要（給誰、哪些內容），方便回顧 */
+export interface SummaryShare { id: string; at: number; to: string; scope: string[] }
+
 export interface Contact { id: string; name: string; role: '家人' | '輔導老師' | '專業人員' | '朋友' }
 
 export interface Settings {
@@ -77,6 +86,8 @@ export interface Settings {
   guide: 'less' | 'normal' | 'more'
   speak: boolean
   cloudAI: boolean // 允許把圈選的畫面與回答送到雲端 AI
+  voice: string // 朗讀用的聲音（voiceURI），空字串＝自動挑最自然的
+  rate: number // 朗讀速度
 }
 
 export interface State {
@@ -84,6 +95,8 @@ export interface State {
   cards: Card[]
   situations: Situation[]
   bsrs: Bsrs[]
+  who5: Who5[]
+  summaries: SummaryShare[]
   contacts: Contact[]
   settings: Settings
   demo: boolean
@@ -96,11 +109,13 @@ const initial: State = {
   cards: [],
   situations: [],
   bsrs: [],
+  who5: [],
+  summaries: [],
   contacts: [
     { id: 'c-mom', name: '媽媽', role: '家人' },
     { id: 'c-teacher', name: '輔導老師', role: '輔導老師' },
   ],
-  settings: { nickname: '', guide: 'normal', speak: true, cloudAI: true },
+  settings: { nickname: '', guide: 'normal', speak: true, cloudAI: true, voice: '', rate: 0.92 },
   demo: false,
 }
 
@@ -149,4 +164,9 @@ export function resetAll() {
 export const fmtDate = (t: number) => {
   const d = new Date(t)
   return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+/** 從備份檔還原（先用 parseBackup 檢查過） */
+export function restore(v: Record<string, unknown>) {
+  setState(() => ({ ...initial, ...(v as Partial<State>), settings: { ...initial.settings, ...((v.settings as Partial<Settings>) ?? {}) } }))
 }

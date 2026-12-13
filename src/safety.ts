@@ -30,10 +30,26 @@ export function bsrsBand(total: number) {
 export const confirmedMeanings = (ms: Meaning[]) => ms.filter((m) => m.confirmed)
 
 /** 趨勢分析用的文字：本人確認的畫意 + 本人寫/說的話 + 本人填的需求 */
-export function confirmedTexts(e: Pick<Entry, 'meanings' | 'notes' | 'hopeNeed'>): string[] {
-  return [...confirmedMeanings(e.meanings).map((m) => m.answer), ...e.notes.map((n) => n.text), e.hopeNeed ?? '']
+export function confirmedTexts(e: Pick<Entry, 'meanings' | 'notes' | 'hopeNeed'> & Partial<Pick<Entry, 'faces'>>): string[] {
+  return [...confirmedMeanings(e.meanings).map((m) => m.answer), ...e.notes.map((n) => n.text), ...(e.faces ?? []).map((f) => f.words), e.hopeNeed ?? '']
 }
 
 // ── 4. 關懷字詞：出現時溫和提供資源，不貼標籤 ──
 const CARE = ['想死', '自殺', '不想活', '消失就好', '活著好累', '傷害自己', '割']
 export const needsCare = (text: string) => CARE.some((w) => text.includes(w))
+
+// ── 5. WHO-5 幸福指數 ──
+// 5 題、各 0–5 分（最近兩星期），原始分 0–25，乘以 4 換成 0–100。
+// 原始分 < 13（百分比 < 52）代表幸福感偏低，建議找人聊聊；≤ 7（≤ 28）一定要顯示求助資源。
+// 這是自我覺察用的量表，不是診斷，所以文字只說「幸福感」，不說疾病名稱。
+export function who5Score(items: number[]) {
+  const raw = items.slice(0, 5).reduce((a, b) => a + Math.max(0, Math.min(5, b)), 0)
+  return { raw, pct: raw * 4, low: raw < 13, needsHelp: raw <= 7 }
+}
+
+export function who5Band(pct: number) {
+  if (pct <= 28) return { label: '最近的幸福感很低，很值得找信任的大人或專業人員聊聊', cls: 'b3' }
+  if (pct < 52) return { label: '最近的幸福感偏低，可以找家人、朋友或輔導老師談談', cls: 'b2' }
+  if (pct < 72) return { label: '最近的幸福感普通', cls: 'b1' }
+  return { label: '最近的幸福感不錯', cls: 'b0' }
+}

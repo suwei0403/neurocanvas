@@ -29,7 +29,7 @@ export default function Receiver() {
         <b>接收者畫面（示範用）</b>：正式版會是家人或老師自己的手機。這裡只看得到<b>{nickname}</b>選擇分享給你的內容。
         <label> 我是：
           <select value={who} onChange={(e) => setWho(e.target.value)}>
-            {contacts.map((c) => <option key={c.id} value={c.id}>{c.name}（{c.role}）</option>)}
+            {contacts.map((c) => <option key={c.id} value={c.id}>{c.name}{c.name !== c.role && `（${c.role}）`}</option>)}
           </select>
         </label>
       </div>

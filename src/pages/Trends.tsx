@@ -2,6 +2,8 @@
 import { useStore, type Modality } from '../store'
 import { wordScore, topicCount } from '../guide'
 import { confirmedTexts } from '../safety'
+import { useState } from 'react'
+import { SummaryShareModal, SummaryHistory } from './ShareSummary'
 
 const MOD: { k: Modality; name: string; c: string }[] = [
   { k: 'draw', name: '畫', c: '#6c95c4' },
@@ -18,9 +20,9 @@ function weekKey(t: number) {
   d.setDate(d.getDate() - day)
   return d.getTime()
 }
-const wlabel = (t: number) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}` }
+export const wlabel = (t: number) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}` }
 
-function Legend({ items }: { items: { name: string; c: string }[] }) {
+export function Legend({ items }: { items: { name: string; c: string }[] }) {
   return <div className="legend">{items.map((i) => <span key={i.name}><i style={{ background: i.c }} />{i.name}</span>)}</div>
 }
 
@@ -50,7 +52,7 @@ function StackBars({ cols }: { cols: { label: string; parts: { v: number; c: str
   )
 }
 
-function Line({ pts, max, color, bands }: { pts: { label: string; v: number }[]; max: number; color: string; bands?: { to: number; c: string }[] }) {
+export function Line({ pts, max, color, bands }: { pts: { label: string; v: number }[]; max: number; color: string; bands?: { to: number; c: string }[] }) {
   const Wd = 560, Hd = 180, pad = 28
   const sx = (i: number) => pad + 16 + (i * (Wd - pad - 40)) / Math.max(pts.length - 1, 1)
   const sy = (v: number) => Hd - (v / max) * (Hd - 10)
@@ -74,6 +76,8 @@ function Line({ pts, max, color, bands }: { pts: { label: string; v: number }[];
 export default function Trends() {
   const entries = useStore((s) => s.entries)
   const bsrs = useStore((s) => s.bsrs)
+  const who5 = useStore((s) => s.who5 ?? [])
+  const [sharing, setSharing] = useState(false)
   const situations = useStore((s) => s.situations)
 
   const sorted = [...entries].sort((a, b) => a.createdAt - b.createdAt)
@@ -105,13 +109,18 @@ export default function Trends() {
   situations.forEach((s) => { const h = new Date(s.at).getHours(); const k = h < 12 ? '上午' : h < 18 ? '下午' : '晚上'; hours.set(k, (hours.get(k) ?? 0) + 1) })
 
   const bsrsPts = [...bsrs].sort((a, b) => a.at - b.at).map((b) => ({ label: wlabel(b.at), v: b.total }))
+  const who5Pts = [...who5].sort((a, b) => a.at - b.at).map((b) => ({ label: wlabel(b.at), v: b.pct }))
 
-  if (!entries.length && !bsrs.length && !situations.length)
+  if (!entries.length && !bsrs.length && !who5.length && !situations.length)
     return <div className="empty"><p>還沒有資料。畫幾張畫、填一次心情溫度計後，這裡就會出現趨勢。<br />想先看看樣子，可以到「設定」載入示範資料。</p></div>
 
   return (
     <div className="trends">
-      <p className="muted">圖表只計算<b>你本人確認過</b>的內容。AI 沒確認的猜測不會出現在這裡；分享給誰也由你決定。</p>
+      <div className="row wrap">
+        <p className="muted grow">圖表只計算<b>你本人確認過</b>的內容。AI 沒確認的猜測不會出現在這裡；分享給誰也由你決定。</p>
+        <button className="btn" onClick={() => setSharing(true)}>🔗 分享摘要給陪伴的人</button>
+      </div>
+      {sharing && <SummaryShareModal onClose={() => setSharing(false)} />}
       <div className="tgrid">
         <section className="card">
           <h4>① 表達比例（每週）</h4>
@@ -159,7 +168,18 @@ export default function Trends() {
             </>
           ) : <p className="muted">還沒有填過心情溫度計。</p>}
         </section>
+        <section className="card">
+          <h4>☀️ WHO-5 幸福指數</h4>
+          <p className="muted small">越高代表最近好的感覺越多。和上面的心情溫度計（越高越困擾）對照著看。</p>
+          {who5Pts.length ? (
+            <>
+              <Line pts={who5Pts} max={100} color="#c98a2b" bands={[{ to: 28, c: '#fbe4e4' }, { to: 51, c: '#fdeee3' }, { to: 71, c: '#fdf6e3' }, { to: 100, c: '#e8f5ee' }]} />
+              <Legend items={[{ name: '0–28 很低', c: '#fbe4e4' }, { name: '29–51 偏低', c: '#fdeee3' }, { name: '52–71 普通', c: '#fdf6e3' }, { name: '72+ 不錯', c: '#e8f5ee' }]} />
+            </>
+          ) : <p className="muted">還沒有填過幸福指數。</p>}
+        </section>
       </div>
+      <SummaryHistory />
     </div>
   )
 }

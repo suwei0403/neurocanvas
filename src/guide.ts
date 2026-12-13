@@ -1,7 +1,7 @@
 // AI 夥伴（本機規則版）
 // 鐵則：只描述「看得到的東西」並提問，絕不把顏色、圖案、沉默解讀成情緒或診斷。
 // 例：使用者塗紅色 → 只會問「這片紅色對你來說是什麼？」，不會說「你很暴躁」。
-import type { El, Rect, Settings } from './store'
+import { getState, type El, type Rect, type Settings } from './store'
 import { inRect } from './render'
 
 export const PALETTE = [
@@ -166,14 +166,32 @@ export function topicCount(texts: string[]) {
 export { needsCare } from './safety'
 
 // ── 語音 ──
-export function speak(text: string, on: boolean) {
+// 挑最自然的中文聲音：先找系統標成 Natural／Neural／Online／Premium 的（Edge、Chrome、iOS 都有），
+// 再找台灣中文，最後才用任何中文。使用者也可以在「設定」自己選。
+const NICE = /natural|neural|online|premium|enhanced|siri|google/i
+export function zhVoices(): SpeechSynthesisVoice[] {
+  if (!('speechSynthesis' in window)) return []
+  const vs = speechSynthesis.getVoices().filter((v) => /^(zh|cmn)/i.test(v.lang))
+  const rank = (v: SpeechSynthesisVoice) => (/TW|Hant/i.test(v.lang) ? 0 : /HK/i.test(v.lang) ? 2 : 1) * 2 + (NICE.test(v.name) ? 0 : 1)
+  return vs.sort((a, b) => rank(a) - rank(b))
+}
+
+export function pickVoice(uri = ''): SpeechSynthesisVoice | undefined {
+  const vs = zhVoices()
+  return vs.find((v) => v.voiceURI === uri) ?? vs[0]
+}
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) speechSynthesis.getVoices() // 先叫一次，有些瀏覽器要這樣才會載入聲音
+
+export function speak(text: string, on: boolean, voice?: string, rate?: number) {
   if (!on || !('speechSynthesis' in window)) return
   speechSynthesis.cancel()
   const u = new SpeechSynthesisUtterance(text)
-  u.lang = 'zh-TW'
-  u.rate = 0.92
-  u.pitch = 1.05
-  const v = speechSynthesis.getVoices().find((x) => x.lang === 'zh-TW') ?? speechSynthesis.getVoices().find((x) => x.lang.startsWith('zh'))
+  const st = getState().settings // 沒有指定時用「設定」裡的選擇
+  const v = pickVoice(voice ?? st.voice)
+  u.lang = v?.lang ?? 'zh-TW'
   if (v) u.voice = v
+  u.rate = rate ?? st.rate ?? 0.92
+  u.pitch = 1
   speechSynthesis.speak(u)
 }
