@@ -391,6 +391,16 @@ legend { padding: 0 6px; font-weight: 700; color: var(--ink-2); }
 .ck { display: flex; gap: 10px; align-items: center; margin: 6px 0; font-weight: 500; cursor: pointer; }
 .ck input { width: 18px; }
 label { display: block; margin: 10px 0 6px; font-weight: 600; color: var(--ink-2); }
+.share-row { margin-top: 14px; border-top: 1px dashed var(--line-2); padding-top: 12px; }
+.share-row p { margin: 0 0 8px; }
+.share-btn { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.link-box { width: 100%; font-size: 12px; }
+/* 接收者打開分享連結時的獨立頁面（沒有側邊選單） */
+.app.shared { display: block; }
+.shared .top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; padding: 12px clamp(14px, 3vw, 28px); background: #fbf7f0e0; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid #e7ddcfaa; }
+.shared .top .brand { padding: 0; font-family: var(--display); font-size: 20px; cursor: default; }
+.shared main { max-width: 720px; margin: 0 auto; }
+@media (max-width: 600px) { .shared .xc-main { grid-template-columns: 1fr; } .shared .xc-main img { width: 100%; } }
 .banner { background: var(--sun-soft); border: 1px solid #f0d9b0; padding: 14px 18px; border-radius: var(--radius); margin-bottom: 18px; line-height: 1.8; }
 .banner label { display: inline-flex; gap: 8px; align-items: center; margin: 0 0 0 12px; }
 .banner select { width: auto; }
