@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { setState, useStore, uid, fmtDate, type Situation } from '../store'
 import { HelpResources } from '../ui'
+import { bsrsBand, bsrsScore } from '../safety'
 
 export const BSRS_ITEMS = [
   '睡眠困難，譬如難以入睡、易醒或早醒',
@@ -13,24 +14,19 @@ export const BSRS_ITEMS = [
 export const BSRS_SUICIDE = '有自殺的想法'
 const LEVELS = ['完全沒有', '輕微', '中等程度', '厲害', '非常厲害']
 
-export function bsrsBand(total: number) {
-  if (total <= 5) return { label: '身心適應狀況良好', cls: 'b0' }
-  if (total <= 9) return { label: '輕度情緒困擾，建議找家人或朋友談談', cls: 'b1' }
-  if (total <= 14) return { label: '中度情緒困擾，建議尋求心理諮商或專業諮詢', cls: 'b2' }
-  return { label: '重度情緒困擾，建議尋求專業輔導或精神科治療', cls: 'b3' }
-}
+export { bsrsBand }
 
 export function Bsrs() {
   const history = useStore((s) => s.bsrs)
   const [items, setItems] = useState<(number | null)[]>([null, null, null, null, null, null])
-  const [result, setResult] = useState<{ total: number; s6: number } | null>(null)
+  const [result, setResult] = useState<ReturnType<typeof bsrsScore> | null>(null)
   const done = items.every((v) => v !== null)
 
   const submit = () => {
     const vals = items.map((v) => v ?? 0)
-    const total = vals.slice(0, 5).reduce((a, b) => a + b, 0)
-    setState((s) => ({ ...s, bsrs: [...s.bsrs, { id: uid(), at: Date.now(), items: vals, total }] }))
-    setResult({ total, s6: vals[5] })
+    const r = bsrsScore(vals)
+    setState((s) => ({ ...s, bsrs: [...s.bsrs, { id: uid(), at: Date.now(), items: vals, total: r.total }] }))
+    setResult(r)
   }
 
   return (
@@ -55,13 +51,13 @@ export function Bsrs() {
           <div className={`bsrs-result ${bsrsBand(result.total).cls}`}>
             <p className="big-num">{result.total} <small>/ 20</small></p>
             <p>{bsrsBand(result.total).label}</p>
-            {(result.s6 >= 2 || result.total >= 15) && (
+            {result.needsHelp && (
               <>
                 <p><b>謝謝你誠實地填寫。</b>這些感覺很重，值得有人陪你一起面對。</p>
                 <HelpResources />
               </>
             )}
-            {result.s6 === 1 && result.total < 15 && <p>你在第 6 題選了「輕微」。如果這個念頭出現，可以撥 1925 安心專線，或告訴一個信任的大人。</p>}
+            {result.s6 === 1 && !result.needsHelp && <p>你在第 6 題選了「輕微」。如果這個念頭出現，可以撥 1925 安心專線，或告訴一個信任的大人。</p>}
           </div>
         )}
       </div>

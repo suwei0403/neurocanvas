@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --port 5190",
     "build": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && vite build",
-    "preview": "vite preview --port 5190"
+    "preview": "vite preview --port 5190",
+    "test": "vitest run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
@@ -21,6 +22,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }

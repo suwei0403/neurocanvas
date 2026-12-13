@@ -1,5 +1,6 @@
 // 我的紀錄：所有作品、畫意、希望版本
 import { setState, useStore, fmtDate } from '../store'
+import { confirmedMeanings } from '../safety'
 
 export default function Records({ go }: { go: (page: string, id?: string) => void }) {
   const entries = useStore((s) => s.entries)
@@ -21,8 +22,8 @@ export default function Records({ go }: { go: (page: string, id?: string) => voi
           <div className="body">
             <h3>{e.title}</h3>
             <p className="muted small">{fmtDate(e.createdAt)}{e.discomfort !== null && ` ・ 不適自評 ${e.discomfort}/10`}</p>
-            {e.meanings.length > 0 && (
-              <ul className="meanings plain">{e.meanings.map((m) => <li key={m.id}>✓ {m.answer}</li>)}</ul>
+            {confirmedMeanings(e.meanings).length > 0 && (
+              <ul className="meanings plain">{confirmedMeanings(e.meanings).map((m) => <li key={m.id}>✓ {m.answer}</li>)}</ul>
             )}
             {e.notes.map((n, i) => <p key={i} className="small">{n.via === 'voice' ? '🎤' : '✏️'} {n.text}</p>)}
             {e.hopeNeed && <p className="need">🌱 我的需求：{e.hopeNeed}</p>}
