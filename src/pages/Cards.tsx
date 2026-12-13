@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { getState, setState, useStore, uid, fmtDate, type Card } from '../store'
 import { speak } from '../guide'
+import { confirmedMeanings } from '../safety'
 import { MicButton, Modal } from '../ui'
 
 export function PrintCard({ card }: { card: Card }) {
@@ -30,7 +31,8 @@ export default function Cards({ entryId }: { entryId: string | null }) {
 
   const newCard = (eid: string | null) => {
     const e = eid ? entries.find((x) => x.id === eid) : undefined
-    const msg = e?.meanings.length ? `我畫了一張畫。${e.meanings.map((m) => m.answer).join('')}` : ''
+    const shown = e ? confirmedMeanings(e.meanings) : []
+    const msg = shown.length ? `我畫了一張畫。${shown.map((m) => m.answer).join('')}` : ''
     setDraft({
       id: uid(), entryId: e?.id ?? null, createdAt: Date.now(), message: msg, need: e?.hopeNeed ?? '',
       share: { drawing: !!e, meanings: true, need: !!e?.hopeNeed }, recipients: [], retells: [],

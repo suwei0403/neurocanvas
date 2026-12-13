@@ -1,6 +1,7 @@
 // ④ 表達趨勢追蹤：5 項觀察指標 ＋ BSRS-5 趨勢（只用本人確認過的內容）
 import { useStore, type Modality } from '../store'
 import { wordScore, topicCount } from '../guide'
+import { confirmedTexts } from '../safety'
 
 const MOD: { k: Modality; name: string; c: string }[] = [
   { k: 'draw', name: '畫', c: '#5b8def' },
@@ -86,14 +87,13 @@ export default function Trends() {
   // 3. 不適自評
   const disc = sorted.filter((e) => e.discomfort !== null).map((e) => ({ label: wlabel(e.createdAt), v: e.discomfort as number }))
   // 4. 語詞趨勢（只用本人確認的畫意 + 本人寫/說的話）
-  const textsOf = (e: (typeof entries)[number]) => [...e.meanings.filter((m) => m.confirmed).map((m) => m.answer), ...e.notes.map((n) => n.text), e.hopeNeed ?? '']
   const wordCols = weeks.map((w) => {
-    const t = sorted.filter((e) => weekKey(e.createdAt) === w).flatMap(textsOf).join(' ')
+    const t = sorted.filter((e) => weekKey(e.createdAt) === w).flatMap(confirmedTexts).join(' ')
     const s = wordScore(t)
     return { label: wlabel(w), parts: [{ v: s.pos, c: '#3bb08f', name: '正向詞' }, { v: s.neg, c: '#8a8fa3', name: '負向詞' }] }
   })
   // 5. 高頻主題
-  const topics = topicCount(sorted.flatMap(textsOf)).slice(0, 8)
+  const topics = topicCount(sorted.flatMap(confirmedTexts)).slice(0, 8)
   const tmax = Math.max(1, ...topics.map((t) => t[1]))
   // 2. 情境紀錄
   const count = (k: 'kind' | 'where' | 'who') => {
