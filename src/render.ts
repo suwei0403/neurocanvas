@@ -32,26 +32,42 @@ export function drawEl(ctx: CanvasRenderingContext2D, el: El, onImg?: () => void
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
     ctx.strokeStyle = el.color
+    // 有筆壓時，依壓力分段：同一段粗細相同，畫成一條路徑（避免半透明筆刷在接點疊出珠子）
+    const runs: [number, number, number][] = [] // [起點, 終點, 粗細倍率]
+    const pr = el.pr && el.pr.length * 2 === p.length ? el.pr : null
+    if (pr) {
+      const f = (v: number) => Math.round((0.3 + 1.05 * Math.min(1, Math.max(0, v))) * 8) / 8
+      let start = 0, cur = f(pr[0])
+      for (let i = 1; i < pr.length; i++) {
+        const k = f(pr[i])
+        if (k !== cur) { runs.push([start, i, cur]); start = i; cur = k }
+      }
+      runs.push([start, pr.length - 1, cur])
+    } else runs.push([0, p.length / 2 - 1, 1])
     const path = (dx = 0, dy = 0) => {
-      ctx.beginPath()
-      ctx.moveTo(p[0] + dx, p[1] + dy)
-      if (p.length === 2) ctx.lineTo(p[0] + dx + 0.1, p[1] + dy)
-      for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i] + dx, p[i + 1] + dy)
-      ctx.stroke()
+      for (const [a, b, k] of runs) {
+        ctx.lineWidth = base * k
+        ctx.beginPath()
+        ctx.moveTo(p[a * 2] + dx, p[a * 2 + 1] + dy)
+        if (a === b) ctx.lineTo(p[a * 2] + dx + 0.1, p[a * 2 + 1] + dy)
+        for (let i = a + 1; i <= b; i++) ctx.lineTo(p[i * 2] + dx, p[i * 2 + 1] + dy)
+        ctx.stroke()
+      }
     }
+    let base = el.width
     if (el.brush === 'marker') {
-      ctx.lineWidth = el.width
+      base = el.width
       path()
     } else if (el.brush === 'watercolor') {
       ctx.globalAlpha = 0.18
       ctx.shadowColor = el.color
       ctx.shadowBlur = el.width * 0.8
-      for (const k of [1.6, 1.2, 0.8]) { ctx.lineWidth = el.width * k; path() }
+      for (const k of [1.6, 1.2, 0.8]) { base = el.width * k; path() }
     } else {
       // 蠟筆：多條細線抖動
       const r = rng(el.pts.length + Math.round(el.pts[0]))
       ctx.globalAlpha = 0.55
-      ctx.lineWidth = Math.max(1.2, el.width / 4)
+      base = Math.max(1.2, el.width / 4)
       for (let i = 0; i < 5; i++) path((r() - 0.5) * el.width * 0.7, (r() - 0.5) * el.width * 0.7)
     }
   } else if (el.kind === 'sticker') {
