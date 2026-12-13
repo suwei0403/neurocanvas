@@ -163,8 +163,7 @@ export function topicCount(texts: string[]) {
 }
 
 // ── 關懷字詞：出現時溫和提供資源，不貼標籤、不以沉默判斷 ──
-const CARE = ['想死', '自殺', '不想活', '消失就好', '活著好累', '傷害自己', '割']
-export const needsCare = (text: string) => CARE.some((w) => text.includes(w))
+export { needsCare } from './safety'
 
 // ── 語音 ──
 export function speak(text: string, on: boolean) {

@@ -3,6 +3,7 @@
 // 鐵則寫在 SYSTEM：只描述看得到的、只提問、不詮釋、不診斷。
 import type { Plugin } from 'vite'
 import Anthropic from '@anthropic-ai/sdk'
+import { isClean } from '../src/safety'
 
 const MODEL = 'claude-opus-5-5'
 
@@ -90,11 +91,6 @@ function build(t: Task): { content: Anthropic.Beta.BetaContentBlockParam[]; sche
   }
 }
 
-/** 輸出把關：模型若寫出詮釋句，就退回本機規則版 */
-const BANNED = /代表你|表示你|說明你|意味著你|看起來你很|你一定|你應該是|憂鬱症|焦慮症|自閉|診斷/
-function clean(o: unknown): boolean {
-  return !BANNED.test(JSON.stringify(o))
-}
 
 let client: Anthropic | null = null
 function getClient() {
@@ -117,7 +113,7 @@ async function run(t: Task) {
   const text = res.content.find((b): b is Anthropic.Beta.BetaTextBlock => b.type === 'text')?.text
   if (!text) throw new Error('empty')
   const out = JSON.parse(text)
-  if (!clean(out)) throw new Error('guard')
+  if (!isClean(out)) throw new Error('guard')
   return out
 }
 
