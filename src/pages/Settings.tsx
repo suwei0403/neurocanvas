@@ -101,7 +101,7 @@ export default function Settings() {
             </li>
           ))}
         </ul>
-        <div className="row">
+        <div className="row add-contact">
           <input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} placeholder="稱呼，例如：爸爸" />
           <select value={c.role} onChange={(e) => setC({ ...c, role: e.target.value as Contact['role'] })}>
             {(['家人', '輔導老師', '專業人員', '朋友'] as const).map((r) => <option key={r}>{r}</option>)}

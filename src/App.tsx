@@ -250,6 +250,7 @@ export default function App() {
             <span className="brand-mark" aria-hidden="true">🎨</span>
             <span className="brand-name">繪療<small>NeuroCanvas</small></span>
           </button>
+          <button className="mtop-help" onClick={() => setHelp(true)}><span className="sos-dot" aria-hidden="true" />我需要有人陪</button>
         </header>
 
         <AnimatePresence mode="wait" initial={false}>
