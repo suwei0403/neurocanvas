@@ -5,7 +5,7 @@ export type Brush = 'crayon' | 'watercolor' | 'marker'
 export type Modality = 'draw' | 'collage' | 'photo' | 'text' | 'voice'
 
 export type El =
-  | { id: string; kind: 'stroke'; brush: Brush; color: string; width: number; pts: number[]; /** 觸控筆壓力（每個點一個，0–1），沒有就是等粗 */ pr?: number[] }
+  | { id: string; kind: 'stroke'; brush: Brush; color: string; width: number; pts: number[]; /** 觸控筆壓力（每個點一個，0–1），沒有就是等粗 */ pr?: number[]; /** 蠟筆紋理亂數種子：被橡皮擦切開後沿用原本的，紋理才不會跳 */ seed?: number }
   | { id: string; kind: 'sticker'; emoji: string; x: number; y: number; size: number }
   | { id: string; kind: 'text'; text: string; x: number; y: number; color: string; size: number }
   | { id: string; kind: 'image'; src: string; x: number; y: number; w: number; h: number }
