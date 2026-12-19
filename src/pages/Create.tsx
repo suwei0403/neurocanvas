@@ -237,7 +237,7 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
         </div>
 
         {/* 顏色台：放在畫布正下方，手不用移很遠 */}
-        <div className={`dock ${isBrush ? '' : 'dim'}`}>
+        <div className={`dock ${isBrush || tool.t === 'eraser' ? '' : 'dim'}`}>
           <div className="swatches" role="radiogroup" aria-label="顏色">
             {PALETTE.map(([hex, name]) => (
               <button key={hex} title={name} aria-label={name} role="radio" aria-checked={color === hex} className={`sw ${color === hex ? 'on' : ''}`} style={{ background: hex }}
@@ -248,7 +248,7 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
           <label className="size">
             <span className="sr">粗細</span>
             <span className="size-dot" style={{ width: Math.max(6, width * 0.8), height: Math.max(6, width * 0.8), background: color }} aria-hidden="true" />
-            <input type="range" min={3} max={40} value={width} onChange={(e) => setWidth(+e.target.value)} aria-label="筆的粗細" />
+            <input type="range" min={3} max={40} value={width} onChange={(e) => setWidth(+e.target.value)} aria-label={tool.t === 'eraser' ? '橡皮擦大小' : '筆的粗細'} />
           </label>
           {pen.hasPen && (
             <>

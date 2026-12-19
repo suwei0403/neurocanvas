@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Brush, El, Rect } from './store'
 import { uid } from './store'
-import { W, H, drawAll, drawEl, hit, moveEl, bbox } from './render'
+import { W, H, drawAll, drawEl, hit, moveEl, bbox, eraseAll } from './render'
 
 export type Tool =
   | { t: 'brush'; brush: Brush }
@@ -34,7 +34,7 @@ const r2 = (v: number) => Math.round(v * 100) / 100
 export default function Canvas({ els, onChange, tool, color, width, marks = [], onRegion, onAskText, selected, onSelect, penOnly, onPen }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [, force] = useState(0)
-  const live = useRef<{ stroke?: Extract<El, { kind: 'stroke' }>; region?: Rect; start?: [number, number]; drag?: { id: string; last: [number, number]; els: El[] }; erased?: Set<string> }>({})
+  const live = useRef<{ stroke?: Extract<El, { kind: 'stroke' }>; region?: Rect; start?: [number, number]; drag?: { id: string; last: [number, number]; els: El[] }; erase?: { els: El[]; last: [number, number]; changed: boolean } }>({})
   /** 正在畫的那一支筆／手指；其他同時碰到的點一律忽略（手掌、第二根手指） */
   const active = useRef<number | null>(null)
   /** 滑鼠或 Apple Pencil 懸停時的位置，用來畫筆刷大小預覽 */
@@ -61,13 +61,31 @@ export default function Canvas({ els, onChange, tool, color, width, marks = [], 
     return () => { ro.disconnect(); c.removeEventListener('touchstart', stop); c.removeEventListener('touchmove', stop); c.removeEventListener('contextmenu', stop) }
   }, [])
 
+  /** 橡皮擦半徑跟著「粗細」走：調細就能擦細節 */
+  const eraserR = Math.max(4, width / 2 + 2)
+
+  /** 橡皮擦從上一點拖到這一點，沿路切細，快速劃過也不會漏 */
+  const eraseTo = (x: number, y: number) => {
+    const E = live.current.erase
+    if (!E) return
+    const [lx, ly] = E.last
+    const k = Math.max(1, Math.ceil(Math.hypot(x - lx, y - ly) / eraserR))
+    for (let i = 1; i <= k; i++) {
+      const ax = lx + ((x - lx) * (i - 1)) / k, ay = ly + ((y - ly) * (i - 1)) / k
+      const bx = lx + ((x - lx) * i) / k, by = ly + ((y - ly) * i) / k
+      const next = eraseAll(E.els, ax, ay, bx, by, eraserR, uid)
+      if (next) { E.els = next; E.changed = true }
+    }
+    E.last = [x, y]
+  }
+
   const paint = () => {
     const c = ref.current
     if (!c) return
     const ctx = c.getContext('2d')!
     const k = c.width / W
     ctx.setTransform(k, 0, 0, k, 0, 0)
-    const list = live.current.drag ? live.current.drag.els : live.current.erased ? els.filter((e) => !live.current.erased!.has(e.id)) : els
+    const list = live.current.drag ? live.current.drag.els : live.current.erase ? live.current.erase.els : els
     drawAll(ctx, list, () => force((n) => n + 1))
     if (live.current.stroke) drawEl(ctx, live.current.stroke)
     // 已圈選的畫意
@@ -107,7 +125,7 @@ export default function Canvas({ els, onChange, tool, color, width, marks = [], 
     // 筆刷大小預覽（滑鼠、Apple Pencil 懸停）
     const hv = hover.current
     if (hv && !live.current.stroke && (tool.t === 'brush' || tool.t === 'eraser')) {
-      const rad = tool.t === 'eraser' ? 12 : (tool.brush === 'watercolor' ? width * 2 : width) / 2
+      const rad = tool.t === 'eraser' ? eraserR : (tool.brush === 'watercolor' ? width * 2 : width) / 2
       ctx.setLineDash([])
       ctx.lineWidth = 1.5
       ctx.strokeStyle = '#2c2a3166'
@@ -145,7 +163,8 @@ export default function Canvas({ els, onChange, tool, color, width, marks = [], 
       const pen = e.pointerType === 'pen'
       live.current.stroke = { id: uid(), kind: 'stroke', brush: tool.brush, color, width: tool.brush === 'watercolor' ? width * 2 : width, pts: [r1(x), r1(y)], ...(pen ? { pr: [r2(pressureOf(e))] } : {}) }
     } else if (tool.t === 'eraser' || penErase(e)) {
-      live.current.erased = new Set(els.filter((el) => hit(el, x, y)).map((el) => el.id))
+      live.current.erase = { els, last: [x, y], changed: false }
+      eraseTo(x, y)
     } else if (tool.t === 'sticker') {
       onChange([...els, { id: uid(), kind: 'sticker', emoji: tool.emoji, x, y, size: 72 }])
     } else if (tool.t === 'text') {
@@ -164,7 +183,7 @@ export default function Canvas({ els, onChange, tool, color, width, marks = [], 
 
   const moveP = (e: PE) => {
     const L = live.current
-    if (!L.stroke && !L.erased && !L.drag && !L.region) {
+    if (!L.stroke && !L.erase && !L.drag && !L.region) {
       // 沒在畫：滑鼠或觸控筆懸停時顯示筆刷大小
       if (e.pointerType !== 'touch' && active.current === null) { hover.current = pos(e); paint() }
       return
@@ -182,7 +201,10 @@ export default function Canvas({ els, onChange, tool, color, width, marks = [], 
         if (L.stroke.pr) L.stroke.pr.push(r2(pressureOf(ev)))
       }
     }
-    else if (L.erased) els.forEach((el) => hit(el, x, y) && L.erased!.add(el.id))
+    else if (L.erase) {
+      const evs = (e.nativeEvent.getCoalescedEvents?.() ?? []) as PointerEvent[]
+      for (const ev of evs.length ? evs : [e.nativeEvent]) { const [cx, cy] = pos(ev); eraseTo(cx, cy) }
+    }
     else if (L.drag) {
       const [lx, ly] = L.drag.last
       L.drag.els = L.drag.els.map((el) => (el.id === L.drag!.id ? moveEl(el, x - lx, y - ly) : el))
@@ -204,7 +226,7 @@ export default function Canvas({ els, onChange, tool, color, width, marks = [], 
       if (pr && Math.max(...pr) - Math.min(...pr) < 0.08) delete L.stroke.pr
       onChange([...els, L.stroke])
     }
-    if (L.erased?.size) onChange(els.filter((el) => !L.erased!.has(el.id)))
+    if (L.erase?.changed) onChange(L.erase.els)
     if (L.drag) onChange(L.drag.els)
     if (L.region) {
       const r = L.region

@@ -65,7 +65,7 @@ export function drawEl(ctx: CanvasRenderingContext2D, el: El, onImg?: () => void
       for (const k of [1.6, 1.2, 0.8]) { base = el.width * k; path() }
     } else {
       // 蠟筆：多條細線抖動
-      const r = rng(el.pts.length + Math.round(el.pts[0]))
+      const r = rng(strokeSeed(el))
       ctx.globalAlpha = 0.55
       base = Math.max(1.2, el.width / 4)
       for (let i = 0; i < 5; i++) path((r() - 0.5) * el.width * 0.7, (r() - 0.5) * el.width * 0.7)
@@ -123,6 +123,106 @@ export function hit(el: El, x: number, y: number, pad = 8): boolean {
   }
   const b = bbox(el)
   return x >= b.x - pad && x <= b.x + b.w + pad && y >= b.y - pad && y <= b.y + b.h + pad
+}
+
+type Stroke = Extract<El, { kind: 'stroke' }>
+
+export const strokeSeed = (el: Stroke) => el.seed ?? el.pts.length + Math.round(el.pts[0])
+
+/** 筆畫實際看得到的半寬（水彩有外暈、蠟筆有抖動） */
+const inkHalf = (el: Stroke) => (el.brush === 'watercolor' ? el.width * 0.8 : el.width / 2)
+
+/** 點到線段 AB 的距離平方 */
+function dist2(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
+  const vx = bx - ax, vy = by - ay
+  const l2 = vx * vx + vy * vy
+  const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l2)) : 0
+  const dx = ax + vx * t - px, dy = ay + vy * t - py
+  return dx * dx + dy * dy
+}
+
+const side = (ax: number, ay: number, bx: number, by: number, px: number, py: number) => Math.sign((bx - ax) * (py - ay) - (by - ay) * (px - ax))
+/** 線段 PQ 與 AB 是否交叉 */
+function crosses(px: number, py: number, qx: number, qy: number, ax: number, ay: number, bx: number, by: number) {
+  return side(px, py, qx, qy, ax, ay) * side(px, py, qx, qy, bx, by) < 0 && side(ax, ay, bx, by, px, py) * side(ax, ay, bx, by, qx, qy) < 0
+}
+
+/**
+ * 局部橡皮擦：把筆畫被橡皮擦（從 A 拖到 B、半徑 r）蓋到的部分切掉，剩下的變成一段段新筆畫。
+ * 沒碰到回傳 null；整條擦光回傳 []。
+ */
+export function eraseStroke(el: Stroke, ax: number, ay: number, bx: number, by: number, r: number, newId: () => string): Stroke[] | null {
+  const reach = r + inkHalf(el)
+  const b = bbox(el)
+  if (Math.max(ax, bx) < b.x - r || Math.min(ax, bx) > b.x + b.w + r || Math.max(ay, by) < b.y - r || Math.min(ay, by) > b.y + b.h + r) return null
+  const p = el.pts
+  const pr = el.pr && el.pr.length * 2 === p.length ? el.pr : null
+  const n = p.length / 2
+  // 先看有沒有碰到（連線段一起算，快速移動時兩點中間的部分也要算到）
+  let touched = false
+  for (let i = 0; i < n && !touched; i++) {
+    const j = Math.min(i + 1, n - 1)
+    const sx = p[i * 2], sy = p[i * 2 + 1], ex = p[j * 2], ey = p[j * 2 + 1]
+    // 兩條線段的最近距離：相交就是 0，否則取各端點到對方線段的最小值
+    const d = crosses(sx, sy, ex, ey, ax, ay, bx, by) ? 0 : Math.min(dist2(sx, sy, ax, ay, bx, by), dist2(ex, ey, ax, ay, bx, by), dist2(ax, ay, sx, sy, ex, ey), dist2(bx, by, sx, sy, ex, ey))
+    if (d < reach * reach) touched = true
+  }
+  if (!touched) return null
+  // 把點補密，切口才會貼著橡皮擦的邊
+  const step = Math.max(1, Math.min(3, r / 3))
+  const xs: number[] = [], ps: number[] = []
+  for (let i = 0; i < n; i++) {
+    if (i > 0) {
+      const x0 = p[i * 2 - 2], y0 = p[i * 2 - 1], x1 = p[i * 2], y1 = p[i * 2 + 1]
+      const k = Math.floor(Math.hypot(x1 - x0, y1 - y0) / step)
+      for (let s = 1; s < k; s++) {
+        const t = s / k
+        xs.push(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
+        if (pr) ps.push(pr[i - 1] + (pr[i] - pr[i - 1]) * t)
+      }
+    }
+    xs.push(p[i * 2], p[i * 2 + 1])
+    if (pr) ps.push(pr[i])
+  }
+  const r1 = (v: number) => Math.round(v * 10) / 10
+  const r2 = (v: number) => Math.round(v * 100) / 100
+  const out: Stroke[] = []
+  let cur: number[] = [], curP: number[] = []
+  const flush = () => {
+    if (cur.length >= 4) {
+      const piece: Stroke = { ...el, id: out.length ? newId() : el.id, pts: cur, seed: strokeSeed(el) }
+      if (pr) piece.pr = curP; else delete piece.pr
+      out.push(piece)
+    }
+    cur = []; curP = []
+  }
+  for (let i = 0; i < xs.length / 2; i++) {
+    const x = xs[i * 2], y = xs[i * 2 + 1]
+    if (dist2(x, y, ax, ay, bx, by) < reach * reach) flush()
+    else { cur.push(r1(x), r1(y)); if (pr) curP.push(r2(ps[i])) }
+  }
+  flush()
+  return out
+}
+
+/** 橡皮擦從 A 拖到 B：筆畫局部擦掉；貼圖、文字、照片碰到中心附近才整個拿掉 */
+export function eraseAll(els: El[], ax: number, ay: number, bx: number, by: number, r: number, newId: () => string): El[] | null {
+  let changed = false
+  const next: El[] = []
+  for (const el of els) {
+    if (el.kind === 'stroke') {
+      const pieces = eraseStroke(el, ax, ay, bx, by, r, newId)
+      if (pieces) { changed = true; next.push(...pieces) } else next.push(el)
+    } else {
+      const bb = bbox(el)
+      // 物件要擦到裡面一點才拿掉（避免擦旁邊的筆畫時順手刪掉貼圖）
+      const inset = Math.min(bb.w, bb.h) * 0.2
+      const inside = (x: number, y: number) => x >= bb.x + inset && x <= bb.x + bb.w - inset && y >= bb.y + inset && y <= bb.y + bb.h - inset
+      if (inside(ax, ay) || inside(bx, by)) changed = true
+      else next.push(el)
+    }
+  }
+  return changed ? next : null
 }
 
 export function moveEl(el: El, dx: number, dy: number): El {
