@@ -15,7 +15,7 @@ export function parseBackup(text: string): Record<string, unknown> {
   const s = (o as Record<string, unknown>).state as Record<string, unknown> | undefined
   if (!s || typeof s !== 'object') throw new Error('備份檔裡沒有資料。')
   for (const k of ['entries', 'cards', 'situations', 'bsrs', 'contacts']) if (k in s && !arr(s[k])) throw new Error('備份檔內容壞掉了。')
-  if ('who5' in s && !arr(s.who5)) throw new Error('備份檔內容壞掉了。')
+  if (('who5' in s && !arr(s.who5)) || ('breaths' in s && !arr(s.breaths))) throw new Error('備份檔內容壞掉了。')
   if (!arr(s.entries)) throw new Error('備份檔裡沒有作品資料。')
   return s
 }

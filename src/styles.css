@@ -629,3 +629,113 @@ label { display: block; margin: 10px 0 6px; font-weight: 600; color: var(--ink-2
 .face-video { width: 100%; max-height: 50vh; border-radius: var(--radius); background: #222; transform: scaleX(-1); object-fit: cover; }
 .shared-sum { max-width: 1100px; margin: 0 auto; }
 .shared-sum .banner { margin-bottom: 16px; }
+
+/* ───────── 呼吸練習 ─────────
+   參考「慢慢吐氣」呼吸圖：上面是會裝滿空氣的肺，下面是一條往前流動的呼吸線，
+   橘色點點走到哪一段就做什麼。底色用很淡的鼠尾草綠，畫面安靜、沒有多餘的東西。 */
+.mtop-breathe { display: none; }
+.breathe-fab {
+  position: fixed; right: 20px; bottom: 76px; z-index: 40; display: inline-flex; align-items: center; gap: 6px;
+  border: 0; background: var(--paper); color: var(--pri-d); padding: 10px 18px; border-radius: 999px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 0 0 1px #c9dcd7, var(--shadow-2); transition: transform .2s var(--ease), background .2s, box-shadow .2s;
+}
+.breathe-fab:hover { background: var(--pri-soft); transform: translateY(-2px); box-shadow: 0 0 0 1px #b4cfc8, var(--shadow-3); }
+
+.breathe {
+  position: fixed; inset: 0; z-index: 60; overflow: auto; display: flex; flex-direction: column;
+  background:
+    radial-gradient(900px 520px at 50% 18%, #e6f1ed, transparent 70%),
+    radial-gradient(700px 400px at 90% 100%, #f6e6da88, transparent 70%),
+    #f4f1ea;
+  padding: max(14px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+}
+.br-top { display: flex; align-items: center; gap: 8px; max-width: 760px; width: 100%; margin: 0 auto; }
+.br-title { font-family: var(--display); font-size: 19px; color: var(--pri-d); }
+.br-title small { font-size: 15px; color: var(--muted); }
+.br-icon { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #ffffffb3; box-shadow: inset 0 0 0 1px var(--line); font-size: 17px; cursor: pointer; color: var(--ink-2); }
+.br-icon:hover { background: #fff; }
+.br-body { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 8px 0; }
+.br-body h2 { font-size: 28px; margin: 4px 0 0; color: var(--pri-d); }
+.br-body > p { margin: 0 0 6px; max-width: 30em; }
+.br-lungs { width: min(240px, 52vw); height: auto; overflow: visible; transform-origin: 50% 60%; flex-shrink: 0; }
+.run .br-lungs { width: min(260px, 56vw, 34vh); }
+.br-lobe { fill: none; stroke: var(--pri-d); stroke-width: 3; stroke-linejoin: round; }
+.br-under { fill: #fffdf8; }
+.br-twig { fill: none; stroke: var(--pri-d); stroke-width: 2.2; stroke-linecap: round; opacity: .55; }
+.br-pipe { fill: none; stroke: var(--pri-d); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.br-ring { stroke: var(--pri-d); stroke-width: 2; opacity: .45; }
+.br-say { min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.br-word { margin: 0; font-family: var(--display); font-size: clamp(34px, 7vw, 46px); line-height: 1.2; color: var(--pri-d); letter-spacing: .08em; }
+.br-hint { margin: 2px 0 0; color: var(--muted); font-size: 16px; }
+.br-strip { width: 100%; background: #fffdf8; border-radius: 22px; box-shadow: 0 0 0 1px var(--line), var(--shadow-1); padding: 6px 0; overflow: hidden; }
+.br-wave-box { width: 100%; overflow: hidden; }
+.br-wave { display: block; }
+.br-past { fill: none; stroke: var(--pri); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.br-future { fill: none; stroke: #b9cbc6; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.br-lab { font-family: var(--display); font-size: 15px; fill: #9aa9a5; }
+.br-dot { fill: var(--acc); stroke: #fff; stroke-width: 2.5; }
+.br-halo { fill: #d9825b2e; }
+.br-foot { width: 100%; display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.br-count { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.br-count b { color: var(--ink); }
+.br-bar { flex: 1; height: 6px; border-radius: 999px; background: #e4ddd1; overflow: hidden; }
+.br-bar i { display: block; height: 100%; background: var(--pri); border-radius: inherit; }
+.br-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin: 8px 0 4px; }
+.br-choice {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 12px 14px; border: 0; border-radius: 18px; cursor: pointer;
+  background: #fffdf8; box-shadow: inset 0 0 0 1.5px var(--line); transition: box-shadow .2s, background .2s;
+}
+.br-choice b { font-family: var(--display); font-weight: 400; font-size: 18px; }
+.br-choice span { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+.br-choice.on { background: var(--pri-soft); box-shadow: inset 0 0 0 2px var(--pri); }
+.br-mini { width: 100%; height: 34px; }
+.br-mini path { fill: none; stroke: var(--pri); stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.br-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 4px 0 10px; }
+.br-row .chips { margin: 0; }
+.br-row.center { margin-top: 12px; }
+.chips.center { justify-content: center; }
+.br-note { margin-top: 10px !important; }
+.br-help { text-align: left; background: var(--paper); border-radius: 18px; padding: 14px 18px; box-shadow: 0 0 0 1px var(--line); margin-top: 6px; }
+.br-help > p { margin: 0 0 6px; }
+.intro .btn.big-cta { min-width: 200px; font-size: 18px; padding: 13px 28px; }
+
+/* 畫畫時的輕提醒：浮在畫布下緣，不擋畫面，也不會自己一直跳 */
+.calm-nudge {
+  position: absolute; left: 50%; bottom: 16px; translate: -50% 0; z-index: 5; width: min(440px, calc(100% - 24px));
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 12px; padding: 12px 14px 12px 16px;
+  background: #fffdf8f2; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 20px; box-shadow: 0 0 0 1px #c9dcd7, var(--shadow-3);
+}
+.calm-nudge p { margin: 0; font-size: 15px; line-height: 1.55; }
+.calm-acts { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+.calm-orb { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #cfe6df, #7fb3a8); animation: orb 9.5s ease-in-out infinite; }
+@keyframes orb { 0%, 100% { transform: scale(.78); } 30% { transform: scale(1); } 40% { transform: scale(1.06); } }
+.calm-inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--pri-soft); border-radius: 16px; padding: 10px 14px; margin-top: 10px; }
+.calm-inline p { margin: 0; flex: 1 1 200px; font-size: 14.5px; }
+
+@media (max-width: 820px) and (min-height: 521px), (max-width: 599px) {
+  .breathe-fab { display: none; }
+  .mtop-breathe {
+    display: inline-flex; align-items: center; gap: 4px; margin-left: auto; flex-shrink: 0; border: 0; cursor: pointer;
+    padding: 8px 12px; border-radius: 999px; background: var(--pri-soft); color: var(--pri-d); font-weight: 700; font-size: 14px;
+    box-shadow: inset 0 0 0 1px #c9dcd7;
+  }
+  .mtop-breathe:active { transform: scale(.96); }
+  .mtop { gap: 8px; }
+  .calm-nudge { bottom: 10px; padding: 10px 12px; }
+}
+@media (max-width: 380px) {
+  .mtop .brand-name small { display: none; }
+  .mtop-breathe { padding: 8px 10px; }
+}
+@media (max-width: 520px) {
+  .br-choices { grid-template-columns: 1fr; }
+  .br-choice { display: grid; grid-template-columns: 90px 1fr; column-gap: 12px; align-items: center; }
+  .br-choice .br-mini { grid-row: 1 / 3; }
+  .br-foot { flex-wrap: wrap; justify-content: center; }
+  .br-bar { flex-basis: 100%; order: -1; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .breathe-fab { bottom: 72px; }
+  .run .br-lungs { width: 120px; }
+  .br-say { min-height: 64px; }
+}
