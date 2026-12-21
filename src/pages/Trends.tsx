@@ -79,6 +79,10 @@ export default function Trends() {
   const who5 = useStore((s) => s.who5 ?? [])
   const [sharing, setSharing] = useState(false)
   const situations = useStore((s) => s.situations)
+  const breaths = useStore((s) => s.breaths ?? [])
+  const feel = (a: string) => breaths.filter((b) => b.after === a).length
+  const breathMins = Math.round(breaths.reduce((a, b) => a + b.secs, 0) / 60)
+  const breathFrom = breaths.filter((b) => b.from !== 'button').length
 
   const sorted = [...entries].sort((a, b) => a.createdAt - b.createdAt)
   const weeks = [...new Set(sorted.map((e) => weekKey(e.createdAt)))].sort()
@@ -111,7 +115,7 @@ export default function Trends() {
   const bsrsPts = [...bsrs].sort((a, b) => a.at - b.at).map((b) => ({ label: wlabel(b.at), v: b.total }))
   const who5Pts = [...who5].sort((a, b) => a.at - b.at).map((b) => ({ label: wlabel(b.at), v: b.pct }))
 
-  if (!entries.length && !bsrs.length && !who5.length && !situations.length)
+  if (!entries.length && !bsrs.length && !who5.length && !situations.length && !breaths.length)
     return <div className="empty"><p>還沒有資料。畫幾張畫、填一次心情溫度計後，這裡就會出現趨勢。<br />想先看看樣子，可以到「設定」載入示範資料。</p></div>
 
   return (
@@ -177,6 +181,16 @@ export default function Trends() {
               <Legend items={[{ name: '0–28 很低', c: '#fbe4e4' }, { name: '29–51 偏低', c: '#fdeee3' }, { name: '52–71 普通', c: '#fdf6e3' }, { name: '72+ 不錯', c: '#e8f5ee' }]} />
             </>
           ) : <p className="muted">還沒有填過幸福指數。</p>}
+        </section>
+        <section className="card">
+          <h4>🫧 呼吸練習</h4>
+          {breaths.length ? (
+            <div className="sit">
+              <div><h5>次數</h5><p><b>{breaths.length}</b> 次・約 {breathMins} 分鐘</p></div>
+              <div><h5>從提醒開始</h5><p><b>{breathFrom}</b> 次</p></div>
+              <div><h5>做完覺得</h5>{(['好一點了', '差不多', '還是很難受'] as const).map((a) => <p key={a}>{a} <b>{feel(a)}</b></p>)}</div>
+            </div>
+          ) : <p className="muted">還沒有做過呼吸練習。左邊選單或右下角的「呼吸一下」都可以開始。</p>}
         </section>
       </div>
       <SummaryHistory />

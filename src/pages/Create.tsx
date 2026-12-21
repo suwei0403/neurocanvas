@@ -7,6 +7,8 @@ import { thumbnail, shrinkImage, cropRegion, W, H } from '../render'
 import { askAI, useAiMode } from '../ai'
 import { PALETTE, STICKERS, describeRegion, firstQuestion, followUp, summarize, speak, needsCare, seenText, type RegionInfo, type Step } from '../guide'
 import { MicButton, Modal, HelpResources, useAskText } from '../ui'
+import { createMeter, nudgeText, tenseWord, type Gesture } from '../calm'
+import { CalmNudge, openBreathe } from '../Breathe'
 import FaceCue from '../FaceCue'
 import type { FaceNote } from '../store'
 
@@ -47,6 +49,9 @@ export function AiBadge() {
   return null
 }
 
+/** 換頁再回來也記得「剛剛提醒過」，才不會一直跳出來 */
+const meter = createMeter()
+
 export default function Create({ entryId, onDone }: { entryId: string | null; onDone: (id: string) => void }) {
   const existing = entryId ? getState().entries.find((e) => e.id === entryId) : undefined
   const settings = getState().settings
@@ -69,11 +74,23 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
   const [care, setCare] = useState(false)
   const [faces, setFaces] = useState<FaceNote[]>(existing?.faces ?? [])
   const [faceOpen, setFaceOpen] = useState(false)
+  const [nudge, setNudge] = useState<{ text: string; from: 'draw' | 'word' } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const askText = useAskText()
   const [tray, setTray] = useState(false)
   const pen = usePenMode()
   const [lastSticker, setLastSticker] = useState(STICKERS[0].emoji)
+
+  // ── 需要緩一緩的時候：輕輕提醒可以呼吸（設定裡可以關掉） ──
+  const onGesture = (g: Gesture) => {
+    if (settings.calmNudge && !nudge && meter.add(g)) setNudge({ text: nudgeText({ kind: 'draw' }), from: 'draw' })
+  }
+  /** 寫到緊繃的字詞；寫到關懷字詞時改顯示求助資源，不疊兩個 */
+  const checkWords = (t: string) => {
+    if (needsCare(t)) { setCare(true); meter.quiet(); return }
+    const w = tenseWord(t)
+    if (w && settings.calmNudge && !meter.isQuiet()) { meter.quiet(); setNudge({ text: nudgeText({ kind: 'word', word: w }), from: 'word' }) }
+  }
 
   const change = (next: El[]) => {
     setUndo((u) => [...u.slice(-40), els])
@@ -113,7 +130,7 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
     speak(f.question, settings.speak)
   }
   const toConfirm = async (a: Ask) => {
-    if (needsCare(a.free)) setCare(true)
+    checkWords(a.free)
     setAsk({ ...a, thinking: true })
     const ai = await askAI<{ summary: string }>({ task: 'summary', kind: a.kind, picks: a.picks, free: a.free })
     const summary = ai?.summary?.trim() || summarize(a.kind, a.picks, a.free)
@@ -135,7 +152,7 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
   const addNote = () => {
     const t = noteDraft.trim()
     if (!t) return
-    if (needsCare(t)) setCare(true)
+    checkWords(t)
     setNotes((n) => [...n, { text: t, via: noteVia, at: Date.now() }])
     setNoteDraft('')
     setNoteVia('text')
@@ -231,8 +248,11 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
             els={els} onChange={change} tool={tool} color={color} width={width}
             marks={marks} onRegion={startAsk} selected={tool.t === 'move' ? selected : null} onSelect={setSelected}
             onAskText={() => askText.open('想放上什麼字？')}
-            penOnly={pen.penOnly} onPen={pen.onPen}
+            penOnly={pen.penOnly} onPen={pen.onPen} onGesture={onGesture}
           />
+          <AnimatePresence>
+            {nudge && <CalmNudge key="calm" text={nudge.text} onYes={() => { const f = nudge.from; setNudge(null); openBreathe(f, true) }} onNo={() => setNudge(null)} />}
+          </AnimatePresence>
           {!els.length && tool.t !== 'region' && <p className="board-hint" aria-hidden="true">隨便畫一筆就好，沒有對錯</p>}
         </div>
 
@@ -378,7 +398,7 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
           )}
         </div>
       </aside>
-      {faceOpen && <FaceCue speakOn={settings.speak} onClose={() => setFaceOpen(false)} onConfirm={(f) => { if (needsCare(f.words)) setCare(true); setFaces((fs) => [...fs, f]) }} />}
+      {faceOpen && <FaceCue speakOn={settings.speak} onClose={() => setFaceOpen(false)} onConfirm={(f) => { checkWords(f.words); setFaces((fs) => [...fs, f]) }} />}
 
       {saving && (
         <Modal title="存起來之前" onClose={() => setSaving(false)}>
@@ -388,6 +408,13 @@ export default function Create({ entryId, onDone }: { entryId: string | null; on
               <button key={i} className={`n ${discomfort === i ? 'on' : ''}`} onClick={() => setDiscomfort(discomfort === i ? null : i)}>{i}</button>
             ))}
           </div>
+          {discomfort !== null && discomfort >= 7 && (
+            <div className="calm-inline">
+              <span className="calm-orb" aria-hidden="true" />
+              <p>{nudgeText({ kind: 'score', score: discomfort })}</p>
+              <button className="btn sm ghost" onClick={() => { save(); openBreathe('score', true) }}>存好，然後呼吸</button>
+            </div>
+          )}
           <div className="row">
             <span className="muted small">{discomfort === null ? '沒有填也可以' : `你選了 ${discomfort}`}</span>
             <span className="grow" />

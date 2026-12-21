@@ -76,6 +76,9 @@ export interface Bsrs { id: string; at: number; items: number[]; total: number }
 
 export interface Who5 { id: string; at: number; items: number[]; pct: number }
 
+/** 呼吸練習：做了多久、從哪裡開始、做完本人覺得怎樣（可以不選） */
+export interface Breath { id: string; at: number; secs: number; pattern: string; from: 'button' | 'draw' | 'word' | 'score' | 'bsrs'; after?: string }
+
 /** 分享過的趨勢摘要（給誰、哪些內容），方便回顧 */
 export interface SummaryShare { id: string; at: number; to: string; scope: string[] }
 
@@ -88,6 +91,8 @@ export interface Settings {
   cloudAI: boolean // 允許把圈選的畫面與回答送到雲端 AI
   voice: string // 朗讀用的聲音（voiceURI），空字串＝自動挑最自然的
   rate: number // 朗讀速度
+  calmNudge: boolean // 畫得又快又用力、或寫到「受不了」時，輕輕提醒可以呼吸一下
+  breathPattern: string // 上次用的呼吸方式
 }
 
 export interface State {
@@ -96,6 +101,7 @@ export interface State {
   situations: Situation[]
   bsrs: Bsrs[]
   who5: Who5[]
+  breaths: Breath[]
   summaries: SummaryShare[]
   contacts: Contact[]
   settings: Settings
@@ -110,12 +116,13 @@ const initial: State = {
   situations: [],
   bsrs: [],
   who5: [],
+  breaths: [],
   summaries: [],
   contacts: [
     { id: 'c-mom', name: '媽媽', role: '家人' },
     { id: 'c-teacher', name: '輔導老師', role: '輔導老師' },
   ],
-  settings: { nickname: '', guide: 'normal', speak: true, cloudAI: true, voice: '', rate: 0.92 },
+  settings: { nickname: '', guide: 'normal', speak: true, cloudAI: true, voice: '', rate: 0.92, calmNudge: true, breathPattern: 'sigh' },
   demo: false,
 }
 

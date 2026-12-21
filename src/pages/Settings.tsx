@@ -88,6 +88,7 @@ export default function Settings() {
         </div>
         <label className="ck"><input type="checkbox" checked={settings.speak} onChange={(e) => set({ speak: e.target.checked })} /> AI 夥伴的問題用聲音唸出來</label>
         <VoicePicker voice={settings.voice} rate={settings.rate} set={set} />
+        <label className="ck"><input type="checkbox" checked={settings.calmNudge} onChange={(e) => set({ calmNudge: e.target.checked })} /> 畫得又快又用力、或寫到「受不了」這類字時，輕輕提醒我可以呼吸一下</label>
         <label className="ck"><input type="checkbox" checked={settings.cloudAI} onChange={(e) => set({ cloudAI: e.target.checked })} /> 使用雲端語言模型（Claude）讓 AI 夥伴問得更貼近你的畫</label>
         <p className="muted small">開啟時，只會把<b>你圈起來的那一塊畫面</b>、畫面上的物件清單和<b>你的回答</b>送去產生問題，不會送出暱稱或其他紀錄。關掉就改用本機規則版，所有內容都留在這台裝置。</p>
       </div>

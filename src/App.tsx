@@ -9,6 +9,7 @@ import Trends from './pages/Trends'
 import { Bsrs, Situations, Who5 } from './pages/Check'
 import Settings from './pages/Settings'
 import { Modal, HelpResources } from './ui'
+import { BreatheHost, openBreathe } from './Breathe'
 import { setState, useStore } from './store'
 import SharedCardView from './pages/SharedCardView'
 import { SharedSummaryView } from './pages/ShareSummary'
@@ -19,12 +20,12 @@ type NavItem = readonly [page: string, icon: string, label: string]
 /** 資訊架構：依「我想做什麼」分三組，而不是依功能名稱排一長列 */
 const GROUPS: { title: string; items: NavItem[] }[] = [
   { title: '表達', items: [['create', '🎨', '畫畫'], ['records', '🗂', '我的紀錄'], ['cards', '💌', '表達卡']] },
-  { title: '了解自己', items: [['bsrs', '🌡', '心情溫度計'], ['who5', '☀️', '幸福指數'], ['situations', '📍', '情境紀錄'], ['trends', '📈', '趨勢']] },
+  { title: '了解自己', items: [['breathe', '🫧', '呼吸練習'], ['bsrs', '🌡', '心情溫度計'], ['who5', '☀️', '幸福指數'], ['situations', '📍', '情境紀錄'], ['trends', '📈', '趨勢']] },
   { title: '陪伴的人', items: [['receiver', '👪', '接收者'], ['settings', '⚙', '設定']] },
 ]
 /** 手機底部分頁列：最常用的四個放拇指範圍，其餘收進「更多」 */
 const TABS: NavItem[] = [['home', '🏡', '首頁'], ['create', '🎨', '畫畫'], ['records', '🗂', '紀錄'], ['cards', '💌', '表達卡']]
-const MORE: NavItem[] = [['bsrs', '🌡', '心情溫度計'], ['who5', '☀️', '幸福指數'], ['situations', '📍', '情境紀錄'], ['trends', '📈', '趨勢'], ['receiver', '👪', '接收者'], ['settings', '⚙', '設定']]
+const MORE: NavItem[] = [['breathe', '🫧', '呼吸練習'], ['bsrs', '🌡', '心情溫度計'], ['who5', '☀️', '幸福指數'], ['situations', '📍', '情境紀錄'], ['trends', '📈', '趨勢'], ['receiver', '👪', '接收者'], ['settings', '⚙', '設定']]
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const
 
@@ -189,7 +190,12 @@ export default function App() {
   const [route, setRoute] = useState<{ page: string; id: string | null; key: number }>({ page: 'home', id: null, key: 0 })
   const [help, setHelp] = useState(false)
   const [more, setMore] = useState(false)
-  const go = (page: string, id?: string) => { setMore(false); setRoute((r) => ({ page, id: id ?? null, key: r.key + 1 })); window.scrollTo({ top: 0 }) }
+  const go = (page: string, id?: string) => {
+    setMore(false)
+    if (page === 'breathe') { openBreathe('button'); return } // 呼吸練習是蓋在上面的畫面，不換頁，正在畫的畫不會不見
+     setRoute((r) => ({ page, id: id ?? null, key: r.key + 1 }))
+    window.scrollTo({ top: 0 })
+  }
 
   let body
   switch (route.page) {
@@ -250,6 +256,7 @@ export default function App() {
             <span className="brand-mark" aria-hidden="true">🎨</span>
             <span className="brand-name">繪療<small>NeuroCanvas</small></span>
           </button>
+          <button className="mtop-breathe" onClick={() => openBreathe('button')} aria-label="呼吸練習"><span aria-hidden="true">🫧</span>呼吸</button>
           <button className="mtop-help" onClick={() => setHelp(true)}><span className="sos-dot" aria-hidden="true" />我需要有人陪</button>
         </header>
 
@@ -311,6 +318,7 @@ export default function App() {
           )}
         </AnimatePresence>
 
+        <button className="breathe-fab" onClick={() => openBreathe('button')}><span aria-hidden="true">🫧</span> 呼吸一下</button>
         <button className="sos" onClick={() => setHelp(true)}><span className="sos-dot" aria-hidden="true" />🤝 我需要有人陪</button>
         {incoming?.kind === 'retell' && (
           <ImportRetell r={incoming.data} onDone={(added) => { setIncoming(null); clearHash(); if (added) go('cards') }} />
@@ -322,6 +330,7 @@ export default function App() {
           </Modal>
         )}
         {help && <Modal title="我需要有人陪" onClose={() => setHelp(false)}><HelpResources /></Modal>}
+        <BreatheHost />
       </div>
     </MotionConfig>
   )

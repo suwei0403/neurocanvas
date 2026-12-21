@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Brush, El, Rect } from './store'
 import { uid } from './store'
+import type { Gesture } from './calm'
 import { W, H, drawAll, drawEl, hit, moveEl, bbox, eraseAll } from './render'
 
 export type Tool =
@@ -25,18 +26,22 @@ interface Props {
   /** 只讓觸控筆畫（手掌、手指碰到不會畫），偵測到觸控筆時由上層打開 */
   penOnly?: boolean
   onPen?: () => void
+  /** 每畫完一筆（或擦完一下）回報手的動作，用來發現「又快又用力」的時候 */
+  onGesture?: (g: Gesture) => void
 }
 
 type PE = React.PointerEvent<HTMLCanvasElement>
 const r1 = (v: number) => Math.round(v * 10) / 10
 const r2 = (v: number) => Math.round(v * 100) / 100
 
-export default function Canvas({ els, onChange, tool, color, width, marks = [], onRegion, onAskText, selected, onSelect, penOnly, onPen }: Props) {
+export default function Canvas({ els, onChange, tool, color, width, marks = [], onRegion, onAskText, selected, onSelect, penOnly, onPen, onGesture }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [, force] = useState(0)
   const live = useRef<{ stroke?: Extract<El, { kind: 'stroke' }>; region?: Rect; start?: [number, number]; drag?: { id: string; last: [number, number]; els: El[] }; erase?: { els: El[]; last: [number, number]; changed: boolean } }>({})
   /** 正在畫的那一支筆／手指；其他同時碰到的點一律忽略（手掌、第二根手指） */
   const active = useRef<number | null>(null)
+  /** 這一筆的軌跡與時間（畫筆和橡皮擦都算） */
+  const gest = useRef<{ t0: number; pts: number[]; pr: number[] } | null>(null)
   /** 滑鼠或 Apple Pencil 懸停時的位置，用來畫筆刷大小預覽 */
   const hover = useRef<[number, number] | null>(null)
 
@@ -158,6 +163,7 @@ export default function Canvas({ els, onChange, tool, color, width, marks = [], 
     active.current = e.pointerId
     hover.current = null
     const [x, y] = pos(e)
+    gest.current = (tool.t === 'brush' || tool.t === 'eraser' || penErase(e)) ? { t0: performance.now(), pts: [x, y], pr: e.pointerType === 'pen' ? [pressureOf(e)] : [] } : null
     try { ref.current!.setPointerCapture(e.pointerId) } catch { /* 有些瀏覽器的觸控筆不支援 capture，照樣可以畫 */ }
     if (tool.t === 'brush' && !penErase(e)) {
       const pen = e.pointerType === 'pen'
@@ -190,6 +196,14 @@ export default function Canvas({ els, onChange, tool, color, width, marks = [], 
     }
     if (e.pointerId !== active.current) return
     const [x, y] = pos(e)
+    if (gest.current) {
+      const evs = (e.nativeEvent.getCoalescedEvents?.() ?? []) as PointerEvent[]
+      for (const ev of evs.length ? evs : [e.nativeEvent]) {
+        const [gx, gy] = pos(ev)
+        gest.current.pts.push(gx, gy)
+        if (e.pointerType === 'pen') gest.current.pr.push(pressureOf(ev))
+      }
+    }
     if (L.stroke) {
       // Apple Pencil 等高頻輸入：取出被合併掉的中間點，線條才會順
       const evs = (e.nativeEvent.getCoalescedEvents?.() ?? []) as PointerEvent[]
@@ -219,6 +233,12 @@ export default function Canvas({ els, onChange, tool, color, width, marks = [], 
   const up = (e: PE) => {
     if (e.pointerId !== active.current) return
     active.current = null
+    const G = gest.current
+    gest.current = null
+    if (G && onGesture && G.pts.length > 4) {
+      const b = ref.current!.getBoundingClientRect()
+      onGesture({ pts: G.pts, pr: G.pr, ms: performance.now() - G.t0, pxPerUnit: b.width / W })
+    }
     const L = live.current
     if (L.stroke) {
       // 壓力幾乎沒變化（例如不支援壓力的筆）就不存，畫成等粗

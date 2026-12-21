@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { setState, useStore, uid, fmtDate, type Situation } from '../store'
 import { HelpResources } from '../ui'
 import { bsrsBand, bsrsScore, who5Band, who5Score } from '../safety'
+import { bsrsSuggestsBreath } from '../calm'
+import { openBreathe } from '../Breathe'
 
 export const BSRS_ITEMS = [
   '睡眠困難，譬如難以入睡、易醒或早醒',
@@ -21,6 +23,7 @@ export function Bsrs() {
   const [items, setItems] = useState<(number | null)[]>([null, null, null, null, null, null])
   const [result, setResult] = useState<ReturnType<typeof bsrsScore> | null>(null)
   const done = items.every((v) => v !== null)
+  const breath = result && bsrsSuggestsBreath(items.map((v) => v ?? 0))
 
   const submit = () => {
     const vals = items.map((v) => v ?? 0)
@@ -56,6 +59,13 @@ export function Bsrs() {
                 <p><b>謝謝你誠實地填寫。</b>{result.s6 >= 2 ? '你在第 6 題說最近有自殺的想法，這比總分更重要。' : '這些感覺很重，'}值得有人陪你一起面對。</p>
                 <HelpResources />
               </>
+            )}
+            {breath && (
+              <div className="calm-inline">
+                <span className="calm-orb" aria-hidden="true" />
+                <p>這次有幾題分數比較高。現在可以先跟著呼吸一分鐘，讓身體慢下來。</p>
+                <button className="btn sm" onClick={() => openBreathe('bsrs', true)}>🫧 一起呼吸</button>
+              </div>
             )}
             {result.s6 === 1 && !result.needsHelp && <p>你在第 6 題選了「輕微」。如果這個念頭出現，可以撥 1925 安心專線，或告訴一個信任的大人。</p>}
           </div>
