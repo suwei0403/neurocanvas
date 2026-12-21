@@ -1,5 +1,8 @@
 // 資料模型與本機儲存（全部存在這台裝置的瀏覽器，不上傳）
 import { useSyncExternalStore } from 'react'
+import type { Scene } from './v2/scene'
+import type { Perspective } from './v2/perspective'
+import type { RelVersion } from './v2/relmap'
 
 export type Brush = 'crayon' | 'watercolor' | 'marker'
 export type Modality = 'draw' | 'collage' | 'photo' | 'text' | 'voice'
@@ -104,6 +107,11 @@ export interface State {
   breaths: Breath[]
   summaries: SummaryShare[]
   contacts: Contact[]
+  /** V2：情境重建、多重視角、人際地圖 */
+  scenes: Scene[]
+  perspectives: Perspective[]
+  relVersions: RelVersion[]
+  relDrafts: Partial<Record<RelVersion['mode'], Pick<RelVersion, 'nodes' | 'edges' | 'notes'>>> // 還沒存成版本的編輯中地圖
   settings: Settings
   demo: boolean
 }
@@ -118,6 +126,10 @@ const initial: State = {
   who5: [],
   breaths: [],
   summaries: [],
+  scenes: [],
+  perspectives: [],
+  relVersions: [],
+  relDrafts: {},
   contacts: [
     { id: 'c-mom', name: '媽媽', role: '家人' },
     { id: 'c-teacher', name: '輔導老師', role: '輔導老師' },
