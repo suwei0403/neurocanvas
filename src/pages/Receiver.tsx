@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { setState, useStore, uid, fmtDate } from '../store'
 import { MicButton } from '../ui'
+import { RecipientActions } from './Support'
 
 export default function Receiver() {
   const contacts = useStore((s) => s.contacts)
@@ -57,6 +58,7 @@ export default function Receiver() {
                 {last.status === 'fix' && <p className="fix-tag">✎ {nickname}補充：{last.fix}</p>}
               </div>
             )}
+            {me && <RecipientActions card={c} me={me.name} />}
             {(!last || last.status === 'fix') && (
               <div className="ask">
                 <p className="muted small">先不要急著給建議。請用<b>你自己的話</b>說說你理解到什麼，{nickname}會告訴你對不對。</p>

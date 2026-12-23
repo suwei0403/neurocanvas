@@ -10,6 +10,7 @@ import { Bsrs, Situations, Who5 } from './pages/Check'
 import Settings from './pages/Settings'
 import Scenes from './pages/Scenes'
 import Relations from './pages/Relations'
+import Stories from './pages/Stories'
 import { Modal, HelpResources } from './ui'
 import { BreatheHost, openBreathe } from './Breathe'
 import { setState, useStore } from './store'
@@ -22,13 +23,13 @@ type NavItem = readonly [page: string, icon: string, label: string]
 /** 資訊架構：依「我想做什麼」分三組，而不是依功能名稱排一長列 */
 const GROUPS: { title: string; items: NavItem[] }[] = [
   { title: '表達', items: [['create', '🎨', '畫畫'], ['records', '🗂', '我的紀錄'], ['cards', '💌', '表達卡']] },
-  { title: '情境與關係', items: [['scenes', '🎬', '情境重建'], ['relations', '🕸', '人際地圖']] },
+  { title: '情境與關係', items: [['scenes', '🎬', '情境重建'], ['relations', '🕸', '人際地圖'], ['stories', '🔀', '平行故事']] },
   { title: '了解自己', items: [['breathe', '🫧', '呼吸練習'], ['bsrs', '🌡', '心情溫度計'], ['who5', '☀️', '幸福指數'], ['situations', '📍', '情境紀錄'], ['trends', '📈', '趨勢']] },
   { title: '陪伴的人', items: [['receiver', '👪', '接收者'], ['settings', '⚙', '設定']] },
 ]
 /** 手機底部分頁列：最常用的四個放拇指範圍，其餘收進「更多」 */
 const TABS: NavItem[] = [['home', '🏡', '首頁'], ['create', '🎨', '畫畫'], ['records', '🗂', '紀錄'], ['cards', '💌', '表達卡']]
-const MORE: NavItem[] = [['scenes', '🎬', '情境重建'], ['relations', '🕸', '人際地圖'], ['breathe', '🫧', '呼吸練習'], ['bsrs', '🌡', '心情溫度計'], ['who5', '☀️', '幸福指數'], ['situations', '📍', '情境紀錄'], ['trends', '📈', '趨勢'], ['receiver', '👪', '接收者'], ['settings', '⚙', '設定']]
+const MORE: NavItem[] = [['scenes', '🎬', '情境重建'], ['relations', '🕸', '人際地圖'], ['stories', '🔀', '平行故事'], ['breathe', '🫧', '呼吸練習'], ['bsrs', '🌡', '心情溫度計'], ['who5', '☀️', '幸福指數'], ['situations', '📍', '情境紀錄'], ['trends', '📈', '趨勢'], ['receiver', '👪', '接收者'], ['settings', '⚙', '設定']]
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const
 
@@ -40,6 +41,7 @@ const HEADS: Record<string, [string, string]> = {
   trends: ['趨勢', '用你確認過的內容，看看自己的表達怎麼變化。'],
   scenes: ['情境重建', '用人物和東西把一件事「演」出來，也可以換個角度看看。'],
   relations: ['人際地圖', '把身邊的人放在你周圍，位置和線條都由你決定。'],
+  stories: ['平行故事', '同一件事，試試不同的做法，看看「可能」會怎樣。這是虛構的練習，不是預測。'],
   receiver: ['接收者', '家人或老師的畫面：先聽懂，再回應。'],
 }
 
@@ -210,6 +212,7 @@ export default function App() {
     case 'cards': body = <Cards key={route.key} entryId={route.id} />; break
     case 'scenes': body = <Scenes key={route.key} id={route.id} go={go} />; break
     case 'relations': body = <Relations key={route.key} />; break
+    case 'stories': body = <Stories key={route.key} />; break
     case 'receiver': body = <Receiver />; break
     case 'trends': body = <Trends />; break
     case 'bsrs': body = <Bsrs />; break

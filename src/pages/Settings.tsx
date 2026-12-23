@@ -4,7 +4,7 @@ import { getState, setState, useStore, uid, resetAll, restore, emptyModalities, 
 import { makeBackup, parseBackup } from '../backup'
 import { speak, zhVoices } from '../guide'
 import { thumbnail } from '../render'
-import { makeV2Demo } from '../v2/demo'
+import { addDemoActions, makeV2Demo } from '../v2/demo'
 
 function wave(y: number, color: string, x0 = 60, x1 = 840): El {
   const pts: number[] = []
@@ -65,6 +65,7 @@ async function makeDemo(): Promise<Partial<State>> {
   if (friend) friend.faces = [{ cues: ['嘴角往上'], match: '一樣', words: '有人陪的感覺', at: now - 6 * day }]
   const exam = entries.find((e) => e.title === '考試週')
   if (exam) exam.faces = [{ cues: ['嘴角往上'], match: '不太一樣', words: '其實是在硬撐', at: now - 18 * day }]
+  addDemoActions(cards, uid, now)
   return { entries, bsrs, who5, situations, cards, summaries: [], ...makeV2Demo(entries, uid, now), demo: true }
 }
 
