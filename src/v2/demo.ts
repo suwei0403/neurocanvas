@@ -66,3 +66,14 @@ export function makeV2Demo(entries: Entry[], id: () => string, now = Date.now())
   v2.edges = [...v2.edges, { id: id(), source: ME, target: n4, label: '信任', color: '#3b7f5f', dash: false }]
   return { scenes, perspectives, relVersions: [v1, v2], relDrafts: {} }
 }
+
+/** 示範：已確認理解的表達卡，加上一個約定好、對方回報、本人回饋過的支持行動 */
+export function addDemoActions(cards: import('../store').Card[], id: () => string, now = Date.now()) {
+  const day = 86400000
+  for (const c of cards) {
+    const ok = c.retells.find((r) => r.status === 'ok')
+    if (!ok) continue
+    c.actions = [{ id: id(), retellId: ok.id, what: '分組時先讓我跟熟的同學一組', who: ok.by, when: '下週的分組課', willing: '願意', counselor: false, status: 'feedback', claim: { by: ok.by, at: now - 8 * day }, feedback: '有幫助', note: '比較不緊張了', at: now - 11 * day }]
+    break
+  }
+}

@@ -6,6 +6,7 @@ import { confirmedMeanings } from '../safety'
 import { MicButton, Modal } from '../ui'
 import { ShareButton } from '../ShareButton'
 import { cardLink } from '../share'
+import { Actions, GapCheck, Stepper } from './Support'
 
 export function PrintCard({ card }: { card: Card }) {
   const s = getState()
@@ -80,6 +81,7 @@ export default function Cards({ entryId }: { entryId: string | null }) {
         const e = c.entryId ? entries.find((x) => x.id === c.entryId) : undefined
         return (
           <article key={c.id} className="xcard">
+            <Stepper card={c} />
             <div className="xc-main">
               {c.share.drawing && e && <img src={e.thumb} alt="" />}
               <div>
@@ -96,7 +98,7 @@ export default function Cards({ entryId }: { entryId: string | null }) {
             </div>
             {c.recipients.some((id) => contacts.some((p) => p.id === id)) && (
               <div className="share-row">
-                <p className="muted small">用連結傳到對方的手機（不用帳號）。每個人的連結只有給他的內容；你確認過他的回述後，可以再傳一次讓他看到。</p>
+                <p className="muted small">用連結傳到對方的手機（不用帳號）。每個人的連結只有給他的內容；你確認過他的回述後，可以再傳一次讓他看到。<b>連結傳出去後無法從遠端收回</b>，對方存下或印出的內容也收不回來。</p>
                 <div className="row wrap">
                   {contacts.filter((p) => c.recipients.includes(p.id)).map((p) => (
                     <ShareButton key={p.id} label={`🔗 傳給${p.name}`} title={`${nickname || '我'}的表達卡`} make={() => cardLink(c, p, nickname, e?.thumb)} />
@@ -111,6 +113,7 @@ export default function Cards({ entryId }: { entryId: string | null }) {
                 <div key={r.id} className={`retell ${r.status}`}>
                   <p><b>{r.by}</b> 理解的是：「{r.text}」</p>
                   {r.reply && <p className="small">他回覆：{r.reply}</p>}
+                  {r.status === 'pending' && <GapCheck card={c} r={r} />}
                   {r.status === 'pending' && (
                     <div className="row wrap">
                       <span className="small">他懂了嗎？</span>
@@ -123,6 +126,7 @@ export default function Cards({ entryId }: { entryId: string | null }) {
                 </div>
               ))}
             </div>
+            <Actions card={c} />
           </article>
         )
       })}

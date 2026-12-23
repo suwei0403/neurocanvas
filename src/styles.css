@@ -890,3 +890,71 @@ ul.plain { list-style: none; padding: 0; margin: 4px 0; }
 .why.float { position: absolute; left: 14px; bottom: 14px; width: min(440px, calc(100% - 28px)); margin: 0; box-shadow: var(--shadow-3); animation: rise .3s var(--ease) both; }
 .why.float .bubble { margin-top: 0; }
 @media (max-width: 600px) { .why.float { position: static; width: auto; margin: 10px; box-shadow: var(--shadow-1); } }
+
+/* V2：平行故事 */
+.page-stories .stories { max-width: 1100px; margin: 0 auto; }
+.seg.narrow { max-width: 360px; margin-bottom: 14px; }
+.tag.bad { background: var(--bad-soft); color: var(--bad); }
+.story-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin: 16px 0; }
+.story-card { position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 22px 22px 18px; box-shadow: var(--shadow-1); overflow: hidden; }
+.story-card::before { content: ""; position: absolute; right: -40px; top: -40px; width: 150px; height: 150px; border-radius: 50%; background: var(--sky-soft); }
+.story-card.t1::before { background: var(--acc-soft); }
+.story-card.t2::before { background: var(--sage-soft); }
+.story-card > * { position: relative; }
+.story-ic { position: absolute; right: 22px; bottom: 16px; font-size: 34px; opacity: .9; }
+.story-card h4 { font-size: 22px; margin-bottom: 6px; }
+.story-card p { margin: 0 0 8px; }
+.player { max-width: 760px; margin: 0 auto; }
+.player h3 { margin: 0; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 4px 0; list-style: none; padding: 0; margin: 4px 0 14px; font-size: 13px; color: var(--muted); }
+.crumbs li + li::before { content: "→"; margin: 0 6px; color: var(--line-2); }
+.crumbs li:last-child { color: var(--pri-d); font-weight: 700; }
+.story-intro { font-family: var(--display); font-size: 21px; background: var(--paper); border-radius: 18px; padding: 18px 22px; box-shadow: inset 0 0 0 1px var(--line); margin: 0 0 14px; }
+.q-text { font-family: var(--display); font-size: 21px; margin: 0 0 12px; }
+.choices { display: grid; gap: 8px; }
+.choice { display: flex; align-items: center; gap: 12px; text-align: left; border: 0; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); border-radius: 16px; padding: 12px 16px; font-size: 17px; cursor: pointer; min-height: 52px; transition: box-shadow .2s, transform .15s var(--ease), background .2s; }
+.choice:hover { box-shadow: inset 0 0 0 2px var(--pri); background: var(--pri-soft); }
+.choice:active { transform: scale(.985); }
+.choice.skip { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--line); border: 0; font-size: 15px; }
+.choice-n { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto; border-radius: 50%; background: var(--pri-soft); color: var(--pri-d); font: 700 14px var(--body); }
+.outcome { border-left: 4px solid var(--lav); animation: rise .35s var(--ease) both; }
+.outcome .picked { font-weight: 700; font-size: 18px; margin: 0 0 8px; }
+.outcome p { margin: 0 0 4px; }
+.maybe { margin: 0 0 10px; padding-left: 20px; }
+.maybe li { margin: 2px 0; }
+.ending { background: linear-gradient(160deg, var(--sage-soft), var(--paper) 60%); animation: rise .4s var(--ease) both; }
+.ends { padding-left: 20px; margin: 4px 0 10px; }
+.ends li.on { font-weight: 700; color: var(--pri-d); }
+.tpl-list { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 10px; }
+.tpl-list .card { margin: 0; }
+.tpl-edit { max-width: 860px; margin: 0 auto; }
+.node-ed { border-left: 4px solid var(--pri); }
+.node-ed.is-end { border-left-color: var(--ok); background: var(--paper-2); }
+.node-id { font-family: var(--display); font-size: 18px; color: var(--pri-d); min-width: 34px; }
+.choice-ed { background: #fff; border-radius: 14px; padding: 10px 12px; margin: 8px 0; box-shadow: inset 0 0 0 1px var(--line); }
+.choice-ed select { width: auto; }
+.tpl-err { border-color: #e9c6c3; background: var(--bad-soft); }
+.tpl-ok { border-color: #bfdccb; background: var(--ok-soft); }
+
+/* V2：表達卡進度、差異提示、支持行動 */
+.stepper { display: flex; list-style: none; padding: 0; margin: 0 0 12px; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.stepper li { flex: 1 0 auto; text-align: center; font-size: 12px; color: var(--muted); padding: 6px 6px 0; border-top: 4px solid var(--line); white-space: nowrap; }
+.stepper li.done { border-top-color: #9cc8b0; color: var(--ok); }
+.stepper li.now { border-top-color: var(--pri); color: var(--pri-d); font-weight: 700; }
+.gaps { margin: 8px 0; padding: 10px 12px; background: #fff; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); }
+.gap { padding: 8px 0 8px 12px; border-left: 3px solid var(--line-2); margin: 8px 0; }
+.gap p { margin: 2px 0; }
+.gap.k-contradiction { border-left-color: var(--acc); }
+.gap.k-omission { border-left-color: var(--warn); }
+.gap.k-new_inference { border-left-color: var(--lav); border-left-style: dashed; }
+.gap.s-rejected { opacity: .6; }
+.gap-tag { font-size: 12px; font-weight: 700; color: var(--ink-2); background: var(--paper-2); border-radius: 999px; padding: 1px 9px; }
+.bubble.sm { padding: 7px 12px; font-size: 14px; margin: 6px 0; }
+.actions { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line-2); }
+.act { background: var(--paper-2); border-radius: 14px; padding: 10px 14px; margin: 8px 0; }
+.act p { margin: 2px 0; }
+.act.s-feedback { background: var(--ok-soft); }
+.act.s-cancelled { opacity: .55; }
+.act .fb { margin: 6px 0; }
+.act .fb .chips { margin: 4px 0; }
+.act-form { background: #fff; border-radius: 14px; padding: 10px 14px; box-shadow: inset 0 0 0 1px var(--line); }

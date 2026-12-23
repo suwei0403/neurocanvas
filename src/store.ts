@@ -3,6 +3,8 @@ import { useSyncExternalStore } from 'react'
 import type { Scene } from './v2/scene'
 import type { Perspective } from './v2/perspective'
 import type { RelVersion } from './v2/relmap'
+import type { Story, StoryRun } from './v2/story'
+import type { CandidateGap, SupportAction } from './v2/understand'
 
 export type Brush = 'crayon' | 'watercolor' | 'marker'
 export type Modality = 'draw' | 'collage' | 'photo' | 'text' | 'voice'
@@ -53,6 +55,7 @@ export interface Retell {
   at: number
   status: 'pending' | 'ok' | 'fix'
   fix?: string
+  gaps?: CandidateGap[] // V2：回述差異提示，本人逐項決定
 }
 
 export interface Card {
@@ -64,6 +67,7 @@ export interface Card {
   share: { drawing: boolean; meanings: boolean; need: boolean }
   recipients: string[]
   retells: Retell[]
+  actions?: SupportAction[] // V2：確認理解後約定的支持行動
 }
 
 export interface Situation {
@@ -111,6 +115,8 @@ export interface State {
   scenes: Scene[]
   perspectives: Perspective[]
   relVersions: RelVersion[]
+  stories: Story[] // 大人自己寫的故事模板（內建示範故事不存在這裡）
+  storyRuns: StoryRun[]
   relDrafts: Partial<Record<RelVersion['mode'], Pick<RelVersion, 'nodes' | 'edges' | 'notes'>>> // 還沒存成版本的編輯中地圖
   settings: Settings
   demo: boolean
@@ -130,6 +136,8 @@ const initial: State = {
   perspectives: [],
   relVersions: [],
   relDrafts: {},
+  stories: [],
+  storyRuns: [],
   contacts: [
     { id: 'c-mom', name: '媽媽', role: '家人' },
     { id: 'c-teacher', name: '輔導老師', role: '輔導老師' },
